@@ -203,6 +203,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@agentmesh/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@agentmesh/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -273,12 +276,18 @@ importers:
 
   apps/worker:
     dependencies:
+      '@agentmesh/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@agentmesh/database':
         specifier: workspace:*
         version: link:../../packages/database
       '@agentmesh/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+      '@agentmesh/verification':
+        specifier: workspace:*
+        version: link:../../packages/verification
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -461,6 +470,9 @@ importers:
 
   packages/verification:
     dependencies:
+      '@agentmesh/ai':
+        specifier: workspace:*
+        version: link:../ai
       '@agentmesh/database':
         specifier: workspace:*
         version: link:../database
@@ -473,6 +485,9 @@ importers:
       '@agentmesh/protocol':
         specifier: workspace:*
         version: link:../protocol
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
     devDependencies:
       '@agentmesh/typescript-config':
         specifier: workspace:*

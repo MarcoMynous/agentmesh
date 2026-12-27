@@ -3,18 +3,20 @@ import type { ExecutionAttemptStatus } from "@agentmesh/protocol";
 export interface ExecutionAttemptRecord {
   id: string;
   sessionId: string;
+  taskId?: string;
   kind: string;
   status: ExecutionAttemptStatus;
   createdAt: string;
   startedAt?: string;
   finishedAt?: string;
   errorMessage?: string;
+  result?: Record<string, unknown>;
 }
 
 /**
- * Documented interface for the future dedicated isolated runner (Phase 1+).
+ * Documented interface for isolated execution runners.
  * SECURITY INVARIANT: Never use Node.js `vm` as an untrusted-code security boundary.
- * Untrusted execution must run in an OS/container-isolated runner with strict timeouts,
+ * Untrusted arbitrary execution must run in an OS/container-isolated runner with strict timeouts,
  * zero network egress, and explicit cancellation propagation.
  */
 export interface IsolatedRunnerBoundary {
@@ -28,8 +30,8 @@ export interface IsolatedRunnerBoundary {
 }
 
 /**
- * In-process attempt registry with cooperative AbortController cancellation.
- * Arbitrary code execution is intentionally NOT implemented in Phase 0.
+ * In-process attempt registry with cooperative AbortController cancellation
+ * and duplicate-task execution protection.
  */
 export class ExecutionAttemptManager {
   private readonly attempts = new Map<string, ExecutionAttemptRecord>();
@@ -40,6 +42,35 @@ export class ExecutionAttemptManager {
     this.attempts.set(attempt.id, attempt);
     this.controllers.set(attempt.id, controller);
     return controller;
+  }
+
+  hasActiveForTask(sessionId: string, taskId: string): ExecutionAttemptRecord | null {
+    for (const [id, record] of this.attempts.entries()) {
+      if (
+        this.controllers.has(id) &&
+        record.sessionId === sessionId &&
+        record.taskId === taskId &&
+        record.status === "running"
+      ) {
+        return record;
+      }
+    }
+    return null;
+  }
+
+  complete(
+    attemptId: string,
+    status: ExecutionAttemptStatus,
+    result?: Record<string, unknown>,
+    errorMessage?: string
+  ): void {
+    const record = this.attempts.get(attemptId);
+    if (!record) return;
+    record.status = status;
+    record.finishedAt = new Date().toISOString();
+    if (result) record.result = result;
+    if (errorMessage) record.errorMessage = errorMessage;
+    this.controllers.delete(attemptId);
   }
 
   get(attemptId: string): ExecutionAttemptRecord | null {

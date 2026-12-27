@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  agents,
   and,
   artifacts,
   createDatabaseClient,
   desc,
+  discoveryRuns,
   eq,
+  executionAttempts,
   messages,
+  protocolMessages,
   receipts,
+  tasks,
   verificationRuns,
   workspaceMembers,
   workspaces,
@@ -37,7 +42,23 @@ export async function GET(
     );
   }
 
-  const [members, wsMessages, wsArtifacts, wsVerifications, wsReceipts] = await Promise.all([
+  const [
+    [taskRow],
+    members,
+    wsMessages,
+    wsProtocolMessages,
+    wsArtifacts,
+    wsVerifications,
+    wsReceipts,
+    wsDiscoveryRuns,
+    wsAttempts,
+    sessionAgents,
+  ] = await Promise.all([
+    db
+      .select()
+      .from(tasks)
+      .where(and(eq(tasks.sessionId, auth.sessionId), eq(tasks.id, ws.taskId)))
+      .limit(1),
     db
       .select()
       .from(workspaceMembers)
@@ -46,7 +67,14 @@ export async function GET(
       .select()
       .from(messages)
       .where(and(eq(messages.sessionId, auth.sessionId), eq(messages.workspaceId, id)))
-      .orderBy(desc(messages.createdAt)),
+      .orderBy(messages.createdAt),
+    db
+      .select()
+      .from(protocolMessages)
+      .where(
+        and(eq(protocolMessages.sessionId, auth.sessionId), eq(protocolMessages.workspaceId, id))
+      )
+      .orderBy(protocolMessages.acceptedAt),
     db
       .select()
       .from(artifacts)
@@ -59,14 +87,40 @@ export async function GET(
       .select()
       .from(receipts)
       .where(and(eq(receipts.sessionId, auth.sessionId), eq(receipts.workspaceId, id))),
+    db
+      .select()
+      .from(discoveryRuns)
+      .where(and(eq(discoveryRuns.sessionId, auth.sessionId), eq(discoveryRuns.taskId, ws.taskId)))
+      .orderBy(desc(discoveryRuns.createdAt)),
+    db
+      .select()
+      .from(executionAttempts)
+      .where(
+        and(eq(executionAttempts.sessionId, auth.sessionId), eq(executionAttempts.workspaceId, id))
+      )
+      .orderBy(desc(executionAttempts.createdAt)),
+    db.select().from(agents).where(eq(agents.sessionId, auth.sessionId)),
   ]);
 
   return NextResponse.json({
     workspace: ws,
+    task: taskRow ?? null,
     members,
     messages: wsMessages,
+    protocolMessages: wsProtocolMessages,
     artifacts: wsArtifacts,
     verificationRuns: wsVerifications,
     receipts: wsReceipts,
+    discoveryRuns: wsDiscoveryRuns,
+    executionAttempts: wsAttempts,
+    agents: sessionAgents.map((a) => ({
+      id: a.id,
+      handle: a.handle,
+      displayName: a.displayName,
+      role: a.role,
+      reputationTier: a.reputationTier,
+      reputationScore: a.reputationScore,
+      status: a.status,
+    })),
   });
 }

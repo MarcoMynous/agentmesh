@@ -16,10 +16,12 @@
     "lint": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@agentmesh/ai": "workspace:*",
     "@agentmesh/database": "workspace:*",
     "@agentmesh/discovery": "workspace:*",
     "@agentmesh/identity": "workspace:*",
-    "@agentmesh/protocol": "workspace:*"
+    "@agentmesh/protocol": "workspace:*",
+    "zod": "^3.24.1"
   },
   "devDependencies": {
     "@agentmesh/typescript-config": "workspace:*",

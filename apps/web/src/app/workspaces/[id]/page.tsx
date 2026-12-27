@@ -19,6 +19,8 @@ import {
   Sun,
 } from "lucide-react";
 import { useNetwork } from "@/components/NetworkProvider";
+import { LiveDbWorkspaceDetail } from "@/components/LiveDbWorkspaceDetail";
+import { UUID_RE } from "@/lib/useLiveSandbox";
 
 type WsState = "live" | "completed" | "failed" | "denied" | "blocked" | "stopped";
 
@@ -49,6 +51,14 @@ function badgeCls(type: string) {
 
 export default function LiveWorkspacePage() {
   const params = useParams<{ id: string }>();
+  if (params?.id && UUID_RE.test(params.id)) {
+    return <LiveDbWorkspaceDetail workspaceId={params.id} />;
+  }
+  return <LegacyLiveWorkspaceView workspaceId={params?.id ?? ""} />;
+}
+
+function LegacyLiveWorkspaceView({ workspaceId }: { workspaceId: string }) {
+  const params = { id: workspaceId };
   const { snapshot, lastMission, theme, toggleTheme, setEmergencyStop, busy } = useNetwork();
 
   const [railExpanded, setRailExpanded] = useState(false);

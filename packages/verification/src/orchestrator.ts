@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { AgentMeshAIAdapter } from "@agentmesh/ai";
 import {
   agentKeys,
   agents,
@@ -28,7 +30,9 @@ import {
   DELIBERATELY_BAD_PATCH_FILES,
   evaluateRepositoryAuditFixture,
   HONEST_PATCHED_FILES,
+  renderRepositoryAuditFiles,
   REPOSITORY_AUDIT_MANIFEST,
+  RepositoryAuditPolicySpecSchema,
   TRUSTED_TEST_MANIFEST_HASH,
 } from "./fixture.js";
 import { VerificationService, type VerificationOutcome } from "./index.js";
@@ -38,6 +42,25 @@ import { VerificationService, type VerificationOutcome } from "./index.js";
  * Private keys are never returned to the frontend or stored in PostgreSQL.
  */
 const seededAgentKeyring = new Map<string, { keyId: string; privateKeyPem: string }>();
+
+export const STALE_EXECUTION_TIMEOUT_MS = 120_000;
+
+const AtlasFindingsSchema = z.object({
+  summary: z.string().min(10).max(500),
+  defects: z.array(
+    z.object({
+      file: z.enum(["src/authPolicy.ts", "src/rateLimiter.ts", "src/configValidator.ts"]),
+      issue: z.string().min(5).max(300),
+      severity: z.enum(["high", "critical", "medium"]),
+    })
+  ).min(1).max(10),
+  recommendedCapabilities: z.array(z.string()).min(1).max(5),
+});
+
+const EngineeringPatchProposalSchema = z.object({
+  rationale: z.string().min(10).max(500),
+  policySpec: RepositoryAuditPolicySpecSchema,
+});
 
 interface SeedAgentSpec {
   handle: string;
@@ -251,13 +274,23 @@ export async function seedControlledDemoNetwork(
   return created;
 }
 
+export interface AIExecutionTelemetry {
+  provider: string | null;
+  model: string | null;
+  calls: number;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+}
+
 export interface ThreeAgentMissionOutput {
   ok: boolean;
   status: "completed" | "failed" | "blocked" | "stopped" | "duplicate_in_progress";
   taskId: string;
   workspaceId?: string;
   attemptId?: string;
-  executionMode: "deterministic_fixture";
+  executionMode: "live_ai" | "deterministic_fixture";
+  aiTelemetry?: AIExecutionTelemetry;
   builderDiscovery?: PersistedDiscoveryResult;
   verifierDiscovery?: PersistedDiscoveryResult;
   baselineChecks: ReturnType<typeof evaluateRepositoryAuditFixture>;
@@ -271,22 +304,100 @@ export class CollaborationOrchestrator {
   private readonly identity: IdentityService;
   private readonly discovery: DiscoveryService;
   private readonly verification: VerificationService;
+  private readonly aiAdapter: AgentMeshAIAdapter;
 
-  constructor(private readonly db: AgentMeshDb) {
+  constructor(
+    private readonly db: AgentMeshDb,
+    aiAdapter: AgentMeshAIAdapter = new AgentMeshAIAdapter()
+  ) {
     this.identity = new IdentityService(db);
     this.discovery = new DiscoveryService(db);
     this.verification = new VerificationService(db);
+    this.aiAdapter = aiAdapter;
+  }
+
+  /**
+   * Sweeps stale `running` execution attempts older than `staleMs` so crashed or orphaned
+   * workers never permanently block a task.
+   */
+  async sweepStaleAttempts(
+    sessionId: string,
+    taskId: string,
+    staleMs: number = STALE_EXECUTION_TIMEOUT_MS
+  ): Promise<number> {
+    const running = await this.db
+      .select()
+      .from(executionAttempts)
+      .where(
+        and(
+          eq(executionAttempts.sessionId, sessionId),
+          eq(executionAttempts.kind, `mission:${taskId}`),
+          eq(executionAttempts.status, "running")
+        )
+      );
+
+    const cutoff = Date.now() - staleMs;
+    let swept = 0;
+    for (const row of running) {
+      const started = row.startedAt ? new Date(row.startedAt).getTime() : new Date(row.createdAt).getTime();
+      if (started < cutoff) {
+        await this.db
+          .update(executionAttempts)
+          .set({
+            status: "timed_out",
+            finishedAt: new Date(),
+            errorMessage: `Marked stale after exceeding ${staleMs}ms without completion.`,
+          })
+          .where(eq(executionAttempts.id, row.id));
+        swept++;
+      }
+    }
+    return swept;
   }
 
   async runThreeAgentMission(options: {
     sessionId: string;
     taskId: string;
+    requestedMode?: "auto" | "live_ai" | "deterministic_fixture";
     injectBadPatch?: boolean;
     simulateInterruption?: boolean;
     customPatchedFiles?: Record<string, string>;
+    signal?: AbortSignal;
+    attemptId?: string;
+    staleThresholdMs?: number;
   }): Promise<ThreeAgentMissionOutput> {
     const { sessionId, taskId } = options;
     const baselineChecks = evaluateRepositoryAuditFixture(BASELINE_FIXTURE_FILES);
+    const aiStatus = this.aiAdapter.getStatus();
+    const requestedMode = options.requestedMode ?? "auto";
+
+    if (requestedMode === "live_ai" && !aiStatus.available) {
+      return {
+        ok: false,
+        status: "blocked",
+        taskId,
+        executionMode: "deterministic_fixture",
+        baselineChecks,
+        beforeFiles: BASELINE_FIXTURE_FILES,
+        error: aiStatus.reason ?? "Live AI execution requested, but no AI provider credentials are configured.",
+      };
+    }
+
+    const executionMode: "live_ai" | "deterministic_fixture" =
+      requestedMode === "deterministic_fixture"
+        ? "deterministic_fixture"
+        : aiStatus.available
+          ? "live_ai"
+          : "deterministic_fixture";
+
+    const aiTelemetry: AIExecutionTelemetry = {
+      provider: executionMode === "live_ai" ? aiStatus.provider : null,
+      model: executionMode === "live_ai" ? aiStatus.model : null,
+      calls: 0,
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+    };
 
     // 1. Verify task belongs to session
     const [taskRow] = await this.db
@@ -300,49 +411,88 @@ export class CollaborationOrchestrator {
         ok: false,
         status: "failed",
         taskId,
-        executionMode: "deterministic_fixture",
+        executionMode,
+        aiTelemetry,
         baselineChecks,
         beforeFiles: BASELINE_FIXTURE_FILES,
         error: "Task not found in authenticated sandbox session.",
       };
     }
 
-    // 2. Idempotency / duplicate concurrent execution guard
-    const runningAttempts = await this.db
-      .select()
-      .from(executionAttempts)
-      .where(
-        and(
-          eq(executionAttempts.sessionId, sessionId),
-          eq(executionAttempts.kind, `mission:${taskId}`),
-          eq(executionAttempts.status, "running")
-        )
-      )
-      .limit(1);
+    // 2. Sweep stale attempts, then enforce duplicate concurrent execution guard
+    await this.sweepStaleAttempts(sessionId, taskId, options.staleThresholdMs ?? STALE_EXECUTION_TIMEOUT_MS);
 
-    if (runningAttempts.length > 0) {
-      return {
-        ok: false,
-        status: "duplicate_in_progress",
-        taskId,
-        attemptId: runningAttempts[0].id,
-        executionMode: "deterministic_fixture",
-        baselineChecks,
-        beforeFiles: BASELINE_FIXTURE_FILES,
-        error: "An execution attempt is already running for this task.",
-      };
+    let attempt: typeof executionAttempts.$inferSelect;
+    if (options.attemptId) {
+      const [existingAttempt] = await this.db
+        .select()
+        .from(executionAttempts)
+        .where(
+          and(
+            eq(executionAttempts.sessionId, sessionId),
+            eq(executionAttempts.id, options.attemptId)
+          )
+        )
+        .limit(1);
+      if (!existingAttempt) {
+        return {
+          ok: false,
+          status: "failed",
+          taskId,
+          executionMode,
+          aiTelemetry,
+          baselineChecks,
+          beforeFiles: BASELINE_FIXTURE_FILES,
+          error: "Provided execution attempt not found in session.",
+        };
+      }
+      attempt = existingAttempt;
+    } else {
+      const runningAttempts = await this.db
+        .select()
+        .from(executionAttempts)
+        .where(
+          and(
+            eq(executionAttempts.sessionId, sessionId),
+            eq(executionAttempts.kind, `mission:${taskId}`),
+            eq(executionAttempts.status, "running")
+          )
+        )
+        .limit(1);
+
+      if (runningAttempts.length > 0) {
+        return {
+          ok: false,
+          status: "duplicate_in_progress",
+          taskId,
+          attemptId: runningAttempts[0].id,
+          executionMode,
+          aiTelemetry,
+          baselineChecks,
+          beforeFiles: BASELINE_FIXTURE_FILES,
+          error: "An execution attempt is already running for this task.",
+        };
+      }
+
+      const [inserted] = await this.db
+        .insert(executionAttempts)
+        .values({
+          sessionId,
+          kind: `mission:${taskId}`,
+          status: "running",
+          startedAt: new Date(),
+          metadata: {
+            executionMode,
+            aiProvider: aiTelemetry.provider,
+            aiModel: aiTelemetry.model,
+            injectBadPatch: Boolean(options.injectBadPatch),
+          },
+        })
+        .returning();
+      attempt = inserted;
     }
 
-    const [attempt] = await this.db
-      .insert(executionAttempts)
-      .values({
-        sessionId,
-        kind: `mission:${taskId}`,
-        status: "running",
-        startedAt: new Date(),
-        metadata: { injectBadPatch: Boolean(options.injectBadPatch) },
-      })
-      .returning();
+    const isCancelled = (): boolean => Boolean(options.signal?.aborted);
 
     const failAttempt = async (
       status: "failed" | "stopped" | "blocked",
@@ -355,6 +505,11 @@ export class CollaborationOrchestrator {
           status: status === "stopped" ? "cancelled" : "failed",
           finishedAt: new Date(),
           errorMessage: error,
+          metadata: {
+            executionMode,
+            aiTelemetry,
+            injectBadPatch: Boolean(options.injectBadPatch),
+          },
         })
         .where(eq(executionAttempts.id, attempt.id));
 
@@ -376,12 +531,17 @@ export class CollaborationOrchestrator {
         taskId,
         workspaceId,
         attemptId: attempt.id,
-        executionMode: "deterministic_fixture",
+        executionMode,
+        aiTelemetry,
         baselineChecks,
         beforeFiles: BASELINE_FIXTURE_FILES,
         error,
       };
     };
+
+    if (isCancelled()) {
+      return failAttempt("stopped", "Execution attempt cancelled before start.");
+    }
 
     // 3. Locate Atlas (Stage 1 initiator)
     const sessionAgents = await this.db
@@ -451,7 +611,6 @@ export class CollaborationOrchestrator {
 
     await this.db.update(tasks).set({ status: "assigned" }).where(eq(tasks.id, taskId));
 
-    // Helper to send signed protocol message if seeded keyring holds private key
     const sendSigned = async (
       senderId: string,
       recipientId: string,
@@ -504,49 +663,123 @@ export class CollaborationOrchestrator {
     };
 
     try {
-      // Persist Atlas findings artifact
-      const findingsPayload = {
+      // Stage 1B — Atlas generates structured findings (live AI when enabled, else deterministic)
+      let atlasSummary = `Atlas identified ${baselineChecks.checks.filter((c) => !c.passed).length} failing behavioral acceptance suites in baseline fixture.`;
+      let atlasStructuredFindings: Record<string, unknown> = {
         fixtureId: REPOSITORY_AUDIT_MANIFEST.fixtureId,
+        executionMode,
         baselinePassed: baselineChecks.passed,
         defectsFound: baselineChecks.checks.filter((c) => !c.passed),
       };
+
+      if (executionMode === "live_ai") {
+        const atlasProposal = await this.aiAdapter.generateStructuredProposal({
+          sessionId,
+          system:
+            "You are Atlas, an autonomous security analysis agent on AgentMesh. Inspect the provided TypeScript policy fixture and failing acceptance checks, and return concise structured findings.",
+          prompt: `Baseline fixture files:\n${JSON.stringify(BASELINE_FIXTURE_FILES, null, 2)}\n\nBaseline behavioral checks:\n${JSON.stringify(baselineChecks.checks, null, 2)}`,
+          schema: AtlasFindingsSchema,
+          signal: options.signal,
+        });
+
+        if (!atlasProposal.ok || !atlasProposal.data) {
+          return failAttempt(
+            atlasProposal.status === "cancelled" ? "stopped" : "failed",
+            `Atlas live AI proposal failed (${atlasProposal.status}): ${atlasProposal.error ?? "unknown error"}`,
+            ws.id
+          );
+        }
+
+        aiTelemetry.calls += 1;
+        aiTelemetry.promptTokens += atlasProposal.usage?.promptTokens ?? 0;
+        aiTelemetry.completionTokens += atlasProposal.usage?.completionTokens ?? 0;
+        aiTelemetry.totalTokens += atlasProposal.usage?.totalTokens ?? 0;
+        atlasSummary = `[Live AI · ${aiTelemetry.provider}/${aiTelemetry.model}] ${atlasProposal.data.summary}`;
+        atlasStructuredFindings = {
+          ...atlasStructuredFindings,
+          aiProposal: atlasProposal.data,
+          usage: atlasProposal.usage,
+        };
+      }
+
       await this.db.insert(artifacts).values({
         sessionId,
         workspaceId: ws.id,
         authorAgentId: atlas.id,
         name: "audit-findings.json",
-        contentHash: sha256Hex(canonicalJson(findingsPayload)),
-        summary: `Atlas identified ${findingsPayload.defectsFound.length} failing acceptance checks in baseline fixture.`,
-        payload: findingsPayload as unknown as Record<string, unknown>,
+        contentHash: sha256Hex(canonicalJson(atlasStructuredFindings)),
+        summary: atlasSummary,
+        payload: atlasStructuredFindings,
       });
 
       await sendSigned(
         atlas.id,
         builderId,
         "TASK_DELEGATION",
-        { taskId, defects: findingsPayload.defectsFound.length },
-        `Atlas delegated remediation of ${findingsPayload.defectsFound.length} defects to ${builderDiscovery.selectedDisplayName}.`
+        { taskId, executionMode, defects: baselineChecks.checks.filter((c) => !c.passed).length },
+        `Atlas delegated remediation (${executionMode}) to ${builderDiscovery.selectedDisplayName}.`
       );
 
       await sendSigned(
         builderId,
         atlas.id,
         "TASK_ACCEPTED",
-        { taskId, workspaceId: ws.id },
+        { taskId, workspaceId: ws.id, executionMode },
         `${builderDiscovery.selectedDisplayName} accepted task ${taskId} and began patch generation.`
       );
 
-      // Simulate honest worker interruption if requested by tests
-      if (options.simulateInterruption) {
+      if (options.simulateInterruption || isCancelled()) {
         return failAttempt("stopped", "Worker execution interrupted before patch submission.", ws.id);
       }
 
       await this.db.update(tasks).set({ status: "executing" }).where(eq(tasks.id, taskId));
 
-      // Stage 2 — Builder produces genuine corrective patch (or deliberately bad patch)
-      const afterFiles =
-        options.customPatchedFiles ??
-        (options.injectBadPatch ? DELIBERATELY_BAD_PATCH_FILES : HONEST_PATCHED_FILES);
+      // Stage 2 — Builder produces validated remediation patch (live AI proposal or deterministic)
+      let afterFiles: Record<string, string>;
+      let patchSummary: string;
+
+      if (options.customPatchedFiles) {
+        afterFiles = options.customPatchedFiles;
+        patchSummary = "Submitted custom candidate patch artifact for behavioral verification.";
+      } else if (options.injectBadPatch) {
+        afterFiles = DELIBERATELY_BAD_PATCH_FILES;
+        patchSummary = "Submitted unverified patch artifact (deliberately defective test run).";
+      } else if (executionMode === "live_ai") {
+        const patchProposal = await this.aiAdapter.generateStructuredProposal({
+          sessionId,
+          system:
+            "You are Nova, a senior TypeScript security engineering agent on AgentMesh. Propose a corrected RepositoryAuditPolicySpec that passes all 4 security requirements: (1) authPolicy requires session match, blocks suspended callers, rejects empty session IDs, and allows only admin and operator (not guest); (2) rateLimiter rejects non-positive limits, rejects negative counts, and disallows requests at the limit (allowAtLimit=false); (3) configValidator enforces integer ports 1..65535, minSecretLength >= 32, and requireTls=true.",
+          prompt: `Atlas findings:\n${JSON.stringify(atlasStructuredFindings, null, 2)}\n\nCurrent baseline files:\n${JSON.stringify(BASELINE_FIXTURE_FILES, null, 2)}`,
+          schema: EngineeringPatchProposalSchema,
+          signal: options.signal,
+        });
+
+        if (!patchProposal.ok || !patchProposal.data) {
+          return failAttempt(
+            patchProposal.status === "cancelled" ? "stopped" : "failed",
+            `${builderDiscovery.selectedDisplayName} live AI patch proposal failed (${patchProposal.status}): ${patchProposal.error ?? "unknown error"}`,
+            ws.id
+          );
+        }
+
+        aiTelemetry.calls += 1;
+        aiTelemetry.promptTokens += patchProposal.usage?.promptTokens ?? 0;
+        aiTelemetry.completionTokens += patchProposal.usage?.completionTokens ?? 0;
+        aiTelemetry.totalTokens += patchProposal.usage?.totalTokens ?? 0;
+
+        // Strictly validated declarative transformation within allowedWritePaths
+        afterFiles = renderRepositoryAuditFiles(patchProposal.data.policySpec);
+        patchSummary = `[Live AI · ${aiTelemetry.provider}/${aiTelemetry.model}] ${patchProposal.data.rationale}`;
+      } else {
+        afterFiles = HONEST_PATCHED_FILES;
+        patchSummary =
+          "[Deterministic Fixture] Submitted corrective policy patches for authPolicy.ts, rateLimiter.ts, and configValidator.ts.";
+      }
+
+      if (isCancelled()) {
+        return failAttempt("stopped", "Worker execution cancelled prior to deliverable submission.", ws.id);
+      }
+
       const deliverableHash = sha256Hex(canonicalJson(afterFiles));
 
       await this.db.insert(artifacts).values({
@@ -555,10 +788,10 @@ export class CollaborationOrchestrator {
         authorAgentId: builderId,
         name: "remediation-patch.diff.json",
         contentHash: deliverableHash,
-        summary: options.injectBadPatch
-          ? "Submitted unverified patch artifact (deliberately defective test run)."
-          : "Submitted corrective patches for authPolicy.ts, rateLimiter.ts, and configValidator.ts.",
+        summary: patchSummary,
         payload: {
+          executionMode,
+          aiTelemetry,
           beforeFiles: BASELINE_FIXTURE_FILES,
           afterFiles,
           deliverableHash,
@@ -569,11 +802,11 @@ export class CollaborationOrchestrator {
         builderId,
         verifierId,
         "DELIVERABLE_SUBMITTED",
-        { deliverableHash, files: Object.keys(afterFiles) },
-        `${builderDiscovery.selectedDisplayName} submitted deliverable ${deliverableHash.slice(0, 12)} for independent verification.`
+        { deliverableHash, files: Object.keys(afterFiles), executionMode },
+        `${builderDiscovery.selectedDisplayName} submitted deliverable ${deliverableHash.slice(0, 12)} for independent behavioral verification.`
       );
 
-      // Stage 3 — Vex runs independent verification against immutable fixture acceptance suite
+      // Stage 3 — Vex runs independent behavioral verification against immutable 26-vector suite
       await this.db.update(tasks).set({ status: "verifying" }).where(eq(tasks.id, taskId));
       await this.db
         .update(workspaces)
@@ -585,7 +818,7 @@ export class CollaborationOrchestrator {
         verifierId,
         "VERIFICATION_REQUEST",
         { deliverableHash, trustedTestManifestHash: TRUSTED_TEST_MANIFEST_HASH },
-        `Requested independent verification by ${verifierDiscovery.selectedDisplayName} against immutable test manifest.`
+        `Requested independent verification by ${verifierDiscovery.selectedDisplayName} against immutable 26-vector behavioral suite.`
       );
 
       const verifierCred = seededAgentKeyring.get(`${sessionId}:${verifierId}`);
@@ -638,8 +871,8 @@ export class CollaborationOrchestrator {
           reputationDelta: verification.reputationDelta,
         },
         verification.ok
-          ? `${verifierDiscovery.selectedDisplayName} verified all ${verification.checks.length} acceptance checks and issued signed receipt ${verification.receiptId}.`
-          : `${verifierDiscovery.selectedDisplayName} rejected deliverable (${verification.status}): ${verification.error ?? "acceptance checks failed"}.`
+          ? `${verifierDiscovery.selectedDisplayName} verified all ${verification.checks.length} behavioral test suites (26 vectors) and issued signed receipt ${verification.receiptId}.`
+          : `${verifierDiscovery.selectedDisplayName} rejected deliverable (${verification.status}): ${verification.error ?? "behavioral checks failed"}.`
       );
 
       if (!verification.ok) {
@@ -649,6 +882,7 @@ export class CollaborationOrchestrator {
             status: "failed",
             finishedAt: new Date(),
             errorMessage: verification.error ?? "Verification failed",
+            metadata: { executionMode, aiTelemetry, injectBadPatch: Boolean(options.injectBadPatch) },
           })
           .where(eq(executionAttempts.id, attempt.id));
         await this.db.update(tasks).set({ status: "failed" }).where(eq(tasks.id, taskId));
@@ -660,7 +894,8 @@ export class CollaborationOrchestrator {
           taskId,
           workspaceId: ws.id,
           attemptId: attempt.id,
-          executionMode: "deterministic_fixture",
+          executionMode,
+          aiTelemetry,
           builderDiscovery,
           verifierDiscovery,
           baselineChecks,
@@ -674,7 +909,11 @@ export class CollaborationOrchestrator {
       // Completed!
       await this.db
         .update(executionAttempts)
-        .set({ status: "completed", finishedAt: new Date() })
+        .set({
+          status: "completed",
+          finishedAt: new Date(),
+          metadata: { executionMode, aiTelemetry, injectBadPatch: Boolean(options.injectBadPatch) },
+        })
         .where(eq(executionAttempts.id, attempt.id));
       await this.db.update(tasks).set({ status: "completed" }).where(eq(tasks.id, taskId));
       await this.db
@@ -688,7 +927,8 @@ export class CollaborationOrchestrator {
         taskId,
         workspaceId: ws.id,
         attemptId: attempt.id,
-        executionMode: "deterministic_fixture",
+        executionMode,
+        aiTelemetry,
         builderDiscovery,
         verifierDiscovery,
         baselineChecks,

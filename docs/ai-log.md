@@ -15,3 +15,9 @@
 - Rejected adding Redis, Inngest, Kubernetes, or LangChain.
 - Rejected using `node:vm` for untrusted code execution.
 - Rejected inventing or hardcoding AI provider API keys; left `AI_PROVIDER` / API keys unconfigured until user supplies them.
+
+
+## Phase 2.1 Hardening Updates
+- **Superficial Verification Replaced:** Identified that Phase 2's initial `evaluateRepositoryAuditFixture` relied on source-text substring checks (`includes(...)`), which a malicious patch containing decoy keywords could bypass. Replaced it with strict `POLICY_SPEC` JSON+Zod extraction and 26 behavioral test vectors (valid, invalid, boundary, regression) with zero `eval`/`node:vm`/shell execution.
+- **Dedicated Worker Dispatch Wired:** Upgraded `apps/worker` from the Phase 0 `501` stub to real async `202 Accepted` collaboration execution with `409` duplicate protection, `AbortController` cancellation, and stale attempt sweeping.
+- **Live AI Provider Status:** `AI_PROVIDER`, `AI_MODEL`, and provider API keys remain unconfigured by the owner; the orchestrator truthfully reports `configuration_unavailable` if `live_ai` is requested and defaults cleanly to explicitly labeled `deterministic_fixture` mode until credentials are added via environment variables.

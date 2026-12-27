@@ -19,6 +19,7 @@ import {
 import type { AgentProfile, Capability, PermissionScope } from "@agentmesh/core";
 import { useNetwork } from "@/components/NetworkProvider";
 import { TopologyGraph, getAgentTier } from "@/components/TopologyGraph";
+import { OverviewLiveBanner } from "@/components/OverviewLiveBanner";
 
 const ALL_CAPABILITIES: Capability[] = [
   "scan-code",
@@ -163,6 +164,9 @@ export default function OverviewPage() {
           </button>
         </div>
       </section>
+
+      {/* Live Database-Backed Collaboration & Execution Mode Banner */}
+      <OverviewLiveBanner />
 
       {/* Empty Workspace Banner */}
       {agents.length === 0 && (

@@ -15,8 +15,7 @@ import {
   verifySessionToken,
 } from "../packages/sandbox/src/index.js";
 import { AgentMeshAIAdapter, resolveAIProviderConfig } from "../packages/ai/src/index.js";
-import { createWorkerRequestHandler } from "../apps/worker/src/index.js";
-import { ExecutionAttemptManager } from "../apps/worker/src/execution.js";
+import { createWorkerServer } from "../apps/worker/src/index.js";
 
 describe("Phase 0 — Protocol schemas (@agentmesh/protocol)", () => {
   it("validates canonical Agent, SandboxSession, and SignedMessageEnvelope payloads", () => {
@@ -152,50 +151,65 @@ describe("Phase 0 — Worker service boundary (@agentmesh/worker)", () => {
     return { statusCode, body: rawBody ? (JSON.parse(rawBody) as Record<string, unknown>) : {} };
   }
 
-  it("exposes /health, enforces internal Bearer auth, and supports attempt cancellation", () => {
+  it("exposes /health, enforces internal Bearer auth, and supports attempt cancellation", async () => {
     const internalSecret = "worker-test-secret-at-least-32-characters";
-    const attempts = new ExecutionAttemptManager();
-    const handler = createWorkerRequestHandler(
-      {
-        WORKER_PORT: 4100,
-        WORKER_INTERNAL_SECRET: internalSecret,
-        NODE_ENV: "test",
-      },
-      attempts
-    );
-
-    // Public health check works
-    const health = invokeHandler(handler, "GET", "/health");
-    expect(health.statusCode).toBe(200);
-    expect(health.body.status).toBe("ok");
-    expect(health.body.internalAuthConfigured).toBe(true);
-
-    // Unauthenticated internal call is rejected
-    const unauth = invokeHandler(handler, "POST", "/internal/attempts");
-    expect(unauth.statusCode).toBe(401);
-
-    // Authenticated internal attempt creation honestly returns 501 in Phase 0
-    const auth = invokeHandler(handler, "POST", "/internal/attempts", {
-      authorization: `Bearer ${internalSecret}`,
+    const { server, attempts } = createWorkerServer({
+      WORKER_PORT: 0,
+      WORKER_INTERNAL_SECRET: internalSecret,
+      NODE_ENV: "test",
     });
-    expect(auth.statusCode).toBe(501);
 
-    // Cooperative cancellation works via authenticated internal route
-    const attemptId = randomUUID();
-    const controller = attempts.register({
-      id: attemptId,
-      sessionId: randomUUID(),
-      kind: "verify",
-      status: "running",
-      createdAt: new Date().toISOString(),
-    });
-    expect(controller.signal.aborted).toBe(false);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const addr = server.address();
+    const port = typeof addr === "object" && addr ? addr.port : 0;
+    const base = `http://127.0.0.1:${port}`;
 
-    const cancel = invokeHandler(handler, "POST", `/internal/attempts/${attemptId}/cancel`, {
-      authorization: `Bearer ${internalSecret}`,
-    });
-    expect(cancel.statusCode).toBe(200);
-    expect(controller.signal.aborted).toBe(true);
-    expect(attempts.get(attemptId)?.status).toBe("cancelled");
+    try {
+      // Public health check works
+      const healthRes = await fetch(`${base}/health`);
+      expect(healthRes.status).toBe(200);
+      const healthBody = (await healthRes.json()) as {
+        status: string;
+        internalAuthConfigured: boolean;
+      };
+      expect(healthBody.status).toBe("ok");
+      expect(healthBody.internalAuthConfigured).toBe(true);
+
+      // Unauthenticated internal call is rejected
+      const unauthRes = await fetch(`${base}/internal/attempts`, { method: "POST" });
+      expect(unauthRes.status).toBe(401);
+
+      // Authenticated internal attempt with empty body is validated (400 if DB configured, 503 otherwise)
+      const authRes = await fetch(`${base}/internal/attempts`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authorization: `Bearer ${internalSecret}`,
+        },
+        body: JSON.stringify({}),
+      });
+      expect([400, 503]).toContain(authRes.status);
+
+      // Cooperative cancellation works via authenticated internal route
+      const attemptId = randomUUID();
+      const controller = attempts.register({
+        id: attemptId,
+        sessionId: randomUUID(),
+        kind: "verify",
+        status: "running",
+        createdAt: new Date().toISOString(),
+      });
+      expect(controller.signal.aborted).toBe(false);
+
+      const cancelRes = await fetch(`${base}/internal/attempts/${attemptId}/cancel`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${internalSecret}` },
+      });
+      expect(cancelRes.status).toBe(200);
+      expect(controller.signal.aborted).toBe(true);
+      expect(attempts.get(attemptId)?.status).toBe("cancelled");
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 });

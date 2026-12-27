@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { useNetwork } from "@/components/NetworkProvider";
 import { getAgentTier } from "@/components/TopologyGraph";
+import { LiveDbTaskDetail } from "@/components/LiveDbTaskDetail";
+import { UUID_RE } from "@/lib/useLiveSandbox";
 
 type PreviewState =
   | "ready"
@@ -26,6 +28,14 @@ type PreviewState =
 
 export default function TaskDetailsPage() {
   const params = useParams<{ id: string }>();
+  if (params?.id && UUID_RE.test(params.id)) {
+    return <LiveDbTaskDetail taskId={params.id} />;
+  }
+  return <LegacyTaskDetailsView taskId={params?.id ?? ""} />;
+}
+
+function LegacyTaskDetailsView({ taskId }: { taskId: string }) {
+  const params = { id: taskId };
   const { snapshot, lastMission, busy, runMission, setEmergencyStop, loadSampleData } =
     useNetwork();
 

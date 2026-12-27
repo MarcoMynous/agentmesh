@@ -14,3 +14,17 @@
 
 ## Pending (Phase 3 — Awaiting Approval)
 - Full weighted reputation engine, JIT permission lease approval UI, and DB-backed adversarial attack runs.
+
+
+## Phase 2.1 — Collaboration Hardening & Verification (Completed)
+- **Genuine Behavioral Verification (`packages/verification/src/fixture.ts`, `fixtures/repository-audit/tests/acceptance.ts`):**
+  - Replaced superficial string/regex checks with a strictly schema-validated declarative policy spec parser (`JSON.parse` + Zod — zero `eval`, `Function`, `node:vm`, or shell execution) and a 26-vector behavioral test harness covering valid inputs, invalid inputs, boundary conditions, and regression cases.
+  - Verified that keyword-spoofing comments and decoy string constants cannot bypass verification (`tests/phase21-hardening.test.ts`).
+- **Dual-Mode Live AI & Deterministic Orchestrator (`packages/verification/src/orchestrator.ts`):**
+  - Added full `live_ai` execution path (Atlas structured findings + selected engineering agent structured policy patch proposal via Vercel AI SDK with per-session budgets and token telemetry) alongside explicitly labeled `deterministic_fixture` mode.
+  - Explicitly requesting `live_ai` when credentials are absent fails honestly (`blocked` / `configuration_unavailable`) rather than silently falling back.
+- **Dedicated Worker Architecture (`apps/worker/src/index.ts`, `apps/web/src/app/api/v1/tasks/[id]/run/route.ts`):**
+  - Implemented async non-blocking `POST /internal/attempts` (`202 Accepted`), duplicate-start protection (`409 Conflict`), cooperative cancellation (`POST /internal/attempts/:id/cancel` and `POST /api/v1/tasks/[id]/cancel`), and stale running attempt sweeping (`sweepStaleAttempts`).
+  - Documented primary dispatch to `apps/worker` when `WORKER_URL` + `WORKER_INTERNAL_SECRET` are reachable, with explicitly labeled bounded serverless fallback (`25s` timeout) when no remote worker host is deployed.
+- **Database-Backed Frontend Integration:**
+  - Wired Overview (`/`), Tasks (`/tasks`), Task Details (`/tasks/[id]`), Workspaces (`/workspaces`), Collaboration Workspace (`/workspaces/[id]`), and Activity (`/activity`) to `/api/v1/*` with one-click real 3-agent mission launching, live discovery candidates, signed messages, before/after diffs, 26-vector verification results, signed receipts, execution mode badges, and failure/interruption controls.

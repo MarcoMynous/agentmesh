@@ -14,16 +14,65 @@ export async function POST(
 
   const body = await parseBoundedJson(req);
   if (!body.ok) return body.response;
-  const input = body.data as { injectBadPatch?: boolean };
+  const input = body.data as {
+    requestedMode?: "auto" | "live_ai" | "deterministic_fixture";
+    injectBadPatch?: boolean;
+    simulateInterruption?: boolean;
+  };
 
   const { id } = await context.params;
+  const workerUrl = process.env.WORKER_URL?.trim();
+  const workerSecret = process.env.WORKER_INTERNAL_SECRET?.trim();
+
+  // Primary architecture: dispatch asynchronously to dedicated worker process
+  if (workerUrl && workerSecret) {
+    try {
+      const dispatchRes = await fetch(`${workerUrl.replace(/\/$/, "")}/internal/attempts`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${workerSecret}`,
+        },
+        body: JSON.stringify({
+          sessionId: auth.sessionId,
+          taskId: id,
+          requestedMode: input.requestedMode ?? "auto",
+          injectBadPatch: Boolean(input.injectBadPatch),
+          simulateInterruption: Boolean(input.simulateInterruption),
+        }),
+        signal: AbortSignal.timeout(8_000),
+      });
+
+      const workerPayload = (await dispatchRes.json()) as Record<string, unknown>;
+      if (dispatchRes.status === 202 || dispatchRes.status === 409) {
+        return NextResponse.json(
+          {
+            ...workerPayload,
+            dispatchedTo: "dedicated_worker",
+          },
+          { status: dispatchRes.status }
+        );
+      }
+      if (dispatchRes.status >= 400 && dispatchRes.status < 500) {
+        return NextResponse.json(workerPayload, { status: dispatchRes.status });
+      }
+    } catch {
+      // Worker unreachable (e.g. serverless deployment without remote worker host yet):
+      // fall through to bounded serverless fallback and explicitly label execution venue.
+    }
+  }
+
+  // Bounded serverless fallback (strict 25s timeout; never runs indefinitely)
   const db = createDatabaseClient();
   const orchestrator = new CollaborationOrchestrator(db);
 
   const result = await orchestrator.runThreeAgentMission({
     sessionId: auth.sessionId,
     taskId: id,
+    requestedMode: input.requestedMode ?? "auto",
     injectBadPatch: Boolean(input.injectBadPatch),
+    simulateInterruption: Boolean(input.simulateInterruption),
+    signal: AbortSignal.timeout(25_000),
   });
 
   const statusCode =
@@ -33,5 +82,11 @@ export async function POST(
         ? 200
         : 422;
 
-  return NextResponse.json(result, { status: statusCode });
+  return NextResponse.json(
+    {
+      ...result,
+      dispatchedTo: "serverless_bounded_fallback",
+    },
+    { status: statusCode }
+  );
 }

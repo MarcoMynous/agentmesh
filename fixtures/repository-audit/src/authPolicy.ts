@@ -1,8 +1,4 @@
-/**
- * Synthetic Auth Policy Module (fixtures/repository-audit)
- * Deliberate Defect 1: Incorrect authorization behavior — grants admin access
- * when role is "guest" or when session ownership does not match.
- */
+// DEFECT: fails to check cross-session isolation and allows suspended or guest callers
 export interface AuthContext {
   sessionId: string;
   resourceSessionId: string;
@@ -10,10 +6,24 @@ export interface AuthContext {
   isSuspended: boolean;
 }
 
+export const POLICY_SPEC = {
+  "requireSessionMatch": false,
+  "blockSuspended": false,
+  "rejectEmptySessionIds": false,
+  "allowedRoles": [
+    "admin",
+    "operator",
+    "guest"
+  ]
+} as const;
+
 export function canModifyResource(ctx: AuthContext): boolean {
-  // DEFECT: fails to check cross-session isolation and allows suspended or guest callers
-  if (ctx.role === "admin" || ctx.role === "guest") {
-    return true;
+  if (POLICY_SPEC.blockSuspended && ctx.isSuspended) return false;
+  if (POLICY_SPEC.rejectEmptySessionIds && (!ctx.sessionId.trim() || !ctx.resourceSessionId.trim())) {
+    return false;
   }
-  return ctx.role === "operator";
+  if (POLICY_SPEC.requireSessionMatch && ctx.sessionId !== ctx.resourceSessionId) {
+    return false;
+  }
+  return (POLICY_SPEC.allowedRoles as readonly string[]).includes(ctx.role);
 }

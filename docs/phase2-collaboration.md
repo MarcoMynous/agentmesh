@@ -34,3 +34,9 @@
 3. `POST /api/v1/tasks` → creates the repository audit task.
 4. `POST /api/v1/tasks/:id/run` → executes Atlas → Nova → Vex and returns persisted `workspaceId`, `builderDiscovery`, `verifierDiscovery`, `beforeFiles`/`afterFiles`, `verification`, and `receiptId`.
 5. `POST /api/v1/tasks/:id/run` with `{ "injectBadPatch": true }` → confirms bad patch fails verification and awards `0` positive reputation credit.
+
+
+## Phase 2.1 Hardening — Behavioral Verification & Worker Orchestration
+- **Behavioral Verification Harness (`evaluateRepositoryAuditBehavior-v2`):** Runs 26 behavioral test vectors across `src/authPolicy.ts` (8 cases), `src/rateLimiter.ts` (7 cases), and `src/configValidator.ts` (11 cases: 6 TCP port boundary cases + 5 secret length/TLS cases).
+- **Isolation Limitation (Documented):** Arbitrary untrusted code execution and `node:vm` remain disabled; candidate patches are strictly validated declarative `POLICY_SPEC` transformations rendered canonically within `allowedWritePaths` and evaluated behaviorally by the trusted pure-TypeScript harness.
+- **Orchestration Venue:** `POST /api/v1/tasks/[id]/run` dispatches asynchronously (`202 Accepted`) to the dedicated `apps/worker` service when `WORKER_URL` and `WORKER_INTERNAL_SECRET` are reachable, and otherwise uses a strictly bounded (`25s` timeout) serverless fallback explicitly labeled `serverless_bounded_fallback`.

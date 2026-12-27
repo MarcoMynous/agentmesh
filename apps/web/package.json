@@ -10,6 +10,7 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@agentmesh/ai": "workspace:*",
     "@agentmesh/core": "workspace:*",
     "@agentmesh/database": "workspace:*",
     "@agentmesh/discovery": "workspace:*",

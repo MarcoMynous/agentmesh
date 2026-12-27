@@ -1,12 +1,13 @@
-/**
- * Synthetic Rate Limiter Module (fixtures/repository-audit)
- * Deliberate Defect 2: Incorrect boundary-condition handling — uses `>` instead of `>=`,
- * allowing maxRequests + 1 requests, and accepts negative/zero limits.
- */
+// DEFECT: allows currentCount === maxRequests and does not reject invalid limits
+export const POLICY_SPEC = {
+  "rejectNonPositiveLimit": false,
+  "rejectNegativeCount": false,
+  "allowAtLimit": true
+} as const;
+
 export function isWithinRateLimit(currentCount: number, maxRequests: number): boolean {
-  // DEFECT: allows currentCount === maxRequests and does not reject invalid limits
-  if (currentCount > maxRequests) {
-    return false;
-  }
-  return true;
+  if (!Number.isFinite(currentCount) || !Number.isFinite(maxRequests)) return false;
+  if (POLICY_SPEC.rejectNonPositiveLimit && maxRequests <= 0) return false;
+  if (POLICY_SPEC.rejectNegativeCount && currentCount < 0) return false;
+  return POLICY_SPEC.allowAtLimit ? currentCount <= maxRequests : currentCount < maxRequests;
 }
