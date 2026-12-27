@@ -10,6 +10,7 @@ import {
   Database,
   HelpCircle,
   Layers,
+  Menu,
   Moon,
   Network,
   PanelLeftClose,
@@ -20,6 +21,7 @@ import {
   ShieldCheck,
   Sliders,
   Sun,
+  X,
 } from "lucide-react";
 import { useNetwork } from "./NetworkProvider";
 import { TutorialOverlay } from "./TutorialOverlay";
@@ -55,6 +57,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     resetNetwork,
   } = useNetwork();
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
 
   // Onboarding wizards & Live Collaboration Workspace (/workspaces/[id]) render their own dedicated shells
@@ -88,12 +91,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       : "flex items-center justify-between gap-2 px-2.5 py-2 rounded-[6px] text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md transition-colors";
 
   return (
-    <div className="min-h-screen flex bg-light-canvas dark:bg-dark-canvas text-light-on-surface dark:text-dark-on-surface">
-      {/* Collapsible Left Sidebar */}
+    <div className="min-h-screen w-full overflow-x-hidden flex bg-light-canvas dark:bg-dark-canvas text-light-on-surface dark:text-dark-on-surface">
+      {/* Mobile Drawer Backdrop */}
+      {mobileOpen && (
+        <div
+          onClick={() => setMobileOpen(false)}
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Collapsible Left Sidebar (Desktop) / Slide-over Drawer (Mobile) */}
       <aside
         className={`${
-          collapsed ? "w-[64px]" : "w-[232px]"
-        } shrink-0 sticky top-0 h-screen bg-light-surface dark:bg-dark-surface border-r border-light-border dark:border-dark-border flex flex-col justify-between transition-all duration-200`}
+          collapsed ? "lg:w-[64px]" : "lg:w-[232px]"
+        } ${
+          mobileOpen ? "fixed inset-y-0 left-0 z-50 flex w-[232px]" : "hidden lg:flex"
+        } shrink-0 lg:sticky lg:top-0 h-screen bg-light-surface dark:bg-dark-surface border-r border-light-border dark:border-dark-border flex-col justify-between transition-all duration-200`}
       >
         <div className="flex flex-col">
           {/* Brand Header */}
@@ -128,13 +142,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setCollapsed((c) => !c)}
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="p-1 rounded-[4px] text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated transition-colors"
+              className="hidden lg:inline-flex p-1 rounded-[4px] text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated transition-colors"
             >
               {collapsed ? (
                 <PanelLeftOpen className="w-4 h-4" />
               ) : (
                 <PanelLeftClose className="w-4 h-4" />
               )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close navigation menu"
+              className="lg:hidden p-1 rounded-[4px] text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface"
+            >
+              <X className="w-4 h-4" />
             </button>
           </div>
 
@@ -267,9 +289,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content Shell */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 h-[56px] bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border px-6 flex items-center justify-between gap-4">
-          {/* Breadcrumb */}
+        <header className="sticky top-0 z-30 h-[56px] bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
+          {/* Mobile Menu + Breadcrumb */}
           <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+              className="lg:hidden p-1.5 rounded-[6px] border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface shrink-0"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
             <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hidden sm:inline">
               {crumb.group}
             </span>
@@ -302,8 +332,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               disabled={busy}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap"
             >
-              <Database className="w-3.5 h-3.5" />
-              <span>Try Sample Data</span>
+              <Database className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden xs:inline sm:inline">Try Sample Data</span>
+              <span className="sm:hidden">Sample</span>
             </button>
 
             {totalAgents > 0 && (
