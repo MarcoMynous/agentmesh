@@ -64,7 +64,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const crumb = pathname.startsWith("/agents/")
     ? { group: "Explore", title: pathname.replace("/agents/", "") }
-    : ROUTE_BREADCRUMBS[pathname] ?? ROUTE_BREADCRUMBS["/"];
+    : pathname.startsWith("/tasks/")
+      ? { group: "Tasks", title: pathname.replace("/tasks/", "") }
+      : ROUTE_BREADCRUMBS[pathname] ?? ROUTE_BREADCRUMBS["/"];
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);

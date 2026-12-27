@@ -530,6 +530,13 @@ export default function TasksPage() {
                       <span className="font-mono text-mono-xs tabular-nums">{t.countLabel}</span>
                       <span className="font-mono text-mono-xs tabular-nums">{t.date}</span>
                     </div>
+                    <Link
+                      href={`/tasks/${t.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline"
+                    >
+                      View task →
+                    </Link>
                   </div>
                 </article>
               );
