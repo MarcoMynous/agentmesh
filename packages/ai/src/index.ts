@@ -21,19 +21,71 @@ export interface AIConfigurationStatus {
 }
 
 export interface StructuredProposalRequest<TSchema extends z.ZodTypeAny> {
+  sessionId?: string;
   system: string;
   prompt: string;
   schema: TSchema;
   timeoutMs?: number;
+  maxRetries?: number;
   signal?: AbortSignal;
 }
 
 export interface StructuredProposalResult<T> {
   ok: boolean;
-  status: "succeeded" | "configuration_unavailable" | "cancelled" | "timed_out" | "error";
+  status:
+    | "succeeded"
+    | "configuration_unavailable"
+    | "budget_exceeded"
+    | "cancelled"
+    | "timed_out"
+    | "error";
+  executionMode: "live_llm" | "unconfigured";
   data?: T;
   usage?: { promptTokens: number; completionTokens: number; totalTokens: number };
+  attempts?: number;
   error?: string;
+}
+
+export interface SessionBudgetState {
+  callsUsed: number;
+  maxCalls: number;
+  tokensUsed: number;
+  maxTokens: number;
+}
+
+/**
+ * Per-session execution budget guard to prevent runaway LLM costs in public sandboxes.
+ */
+export class SessionExecutionBudgetTracker {
+  private readonly usage = new Map<string, { calls: number; tokens: number }>();
+
+  constructor(
+    private readonly maxCallsPerSession: number = 25,
+    private readonly maxTokensPerSession: number = 100_000
+  ) {}
+
+  getBudget(sessionId: string): SessionBudgetState {
+    const current = this.usage.get(sessionId) ?? { calls: 0, tokens: 0 };
+    return {
+      callsUsed: current.calls,
+      maxCalls: this.maxCallsPerSession,
+      tokensUsed: current.tokens,
+      maxTokens: this.maxTokensPerSession,
+    };
+  }
+
+  canExecute(sessionId: string): boolean {
+    const b = this.getBudget(sessionId);
+    return b.callsUsed < b.maxCalls && b.tokensUsed < b.maxTokens;
+  }
+
+  record(sessionId: string, totalTokens: number): void {
+    const current = this.usage.get(sessionId) ?? { calls: 0, tokens: 0 };
+    this.usage.set(sessionId, {
+      calls: current.calls + 1,
+      tokens: current.tokens + Math.max(0, totalTokens),
+    });
+  }
 }
 
 /**
@@ -105,13 +157,19 @@ function buildLanguageModel(config: Required<AIProviderConfig>): LanguageModel {
 /**
  * Provider-independent adapter using Vercel AI SDK.
  * LLM outputs are always treated as untrusted action proposals validated against a Zod schema.
- * Never fabricates a successful response when credentials are missing.
+ * Supports timeouts, AbortSignal cancellation, bounded retries, and per-session execution budgets.
+ * Never fabricates a successful LLM response when credentials are missing.
  */
 export class AgentMeshAIAdapter {
   private readonly status: AIConfigurationStatus & { apiKey?: string };
+  private readonly budgetTracker: SessionExecutionBudgetTracker;
 
-  constructor(env: NodeJS.ProcessEnv = process.env) {
+  constructor(
+    env: NodeJS.ProcessEnv = process.env,
+    budgetTracker: SessionExecutionBudgetTracker = new SessionExecutionBudgetTracker()
+  ) {
     this.status = resolveAIProviderConfig(env);
+    this.budgetTracker = budgetTracker;
   }
 
   getStatus(): AIConfigurationStatus {
@@ -123,6 +181,10 @@ export class AgentMeshAIAdapter {
     };
   }
 
+  getSessionBudget(sessionId: string): SessionBudgetState {
+    return this.budgetTracker.getBudget(sessionId);
+  }
+
   async generateStructuredProposal<TSchema extends z.ZodTypeAny>(
     req: StructuredProposalRequest<TSchema>
   ): Promise<StructuredProposalResult<z.infer<TSchema>>> {
@@ -130,63 +192,106 @@ export class AgentMeshAIAdapter {
       return {
         ok: false,
         status: "configuration_unavailable",
+        executionMode: "unconfigured",
         error: this.status.reason ?? "AI provider credentials are not configured.",
       };
     }
 
-    const controller = new AbortController();
-    const timeoutMs = req.timeoutMs ?? 20_000;
-    let timedOut = false;
-
-    const onExternalAbort = () => controller.abort();
-    if (req.signal) {
-      if (req.signal.aborted) {
-        return { ok: false, status: "cancelled", error: "Request cancelled before execution." };
-      }
-      req.signal.addEventListener("abort", onExternalAbort, { once: true });
-    }
-
-    const timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, timeoutMs);
-
-    try {
-      const model = buildLanguageModel({
-        provider: this.status.provider,
-        model: this.status.model,
-        apiKey: this.status.apiKey,
-      });
-
-      const result = await generateObject({
-        model,
-        system: req.system,
-        prompt: req.prompt,
-        schema: req.schema,
-        abortSignal: controller.signal,
-      });
-
-      return {
-        ok: true,
-        status: "succeeded",
-        data: result.object,
-        usage: result.usage,
-      };
-    } catch (err) {
-      if (timedOut) {
-        return { ok: false, status: "timed_out", error: `AI request timed out after ${timeoutMs}ms.` };
-      }
-      if (controller.signal.aborted) {
-        return { ok: false, status: "cancelled", error: "AI request was cancelled." };
-      }
+    if (req.sessionId && !this.budgetTracker.canExecute(req.sessionId)) {
       return {
         ok: false,
-        status: "error",
-        error: err instanceof Error ? err.message : "Unexpected AI provider error.",
+        status: "budget_exceeded",
+        executionMode: "live_llm",
+        error: "Per-session AI execution budget exhausted.",
       };
-    } finally {
-      clearTimeout(timer);
-      req.signal?.removeEventListener("abort", onExternalAbort);
     }
+
+    const maxRetries = Math.min(Math.max(req.maxRetries ?? 1, 0), 3);
+    const timeoutMs = req.timeoutMs ?? 20_000;
+    let lastError = "Unexpected AI provider error.";
+
+    for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
+      const controller = new AbortController();
+      let timedOut = false;
+
+      const onExternalAbort = () => controller.abort();
+      if (req.signal) {
+        if (req.signal.aborted) {
+          return {
+            ok: false,
+            status: "cancelled",
+            executionMode: "live_llm",
+            attempts: attempt,
+            error: "Request cancelled before execution.",
+          };
+        }
+        req.signal.addEventListener("abort", onExternalAbort, { once: true });
+      }
+
+      const timer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, timeoutMs);
+
+      try {
+        const model = buildLanguageModel({
+          provider: this.status.provider,
+          model: this.status.model,
+          apiKey: this.status.apiKey,
+        });
+
+        const result = await generateObject({
+          model,
+          system: req.system,
+          prompt: req.prompt,
+          schema: req.schema,
+          abortSignal: controller.signal,
+        });
+
+        if (req.sessionId) {
+          this.budgetTracker.record(req.sessionId, result.usage?.totalTokens ?? 0);
+        }
+
+        return {
+          ok: true,
+          status: "succeeded",
+          executionMode: "live_llm",
+          data: result.object,
+          usage: result.usage,
+          attempts: attempt,
+        };
+      } catch (err) {
+        if (timedOut) {
+          return {
+            ok: false,
+            status: "timed_out",
+            executionMode: "live_llm",
+            attempts: attempt,
+            error: `AI request timed out after ${timeoutMs}ms.`,
+          };
+        }
+        if (controller.signal.aborted) {
+          return {
+            ok: false,
+            status: "cancelled",
+            executionMode: "live_llm",
+            attempts: attempt,
+            error: "AI request was cancelled.",
+          };
+        }
+        lastError = err instanceof Error ? err.message : "Unexpected AI provider error.";
+      } finally {
+        clearTimeout(timer);
+        req.signal?.removeEventListener("abort", onExternalAbort);
+      }
+    }
+
+    return {
+      ok: false,
+      status: "error",
+      executionMode: "live_llm",
+      attempts: maxRetries + 1,
+      error: lastError,
+    };
   }
 }

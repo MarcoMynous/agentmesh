@@ -15,10 +15,15 @@
 - [x] Pass all 21 mandatory security tests against live Neon PostgreSQL (`tests/phase1-security.test.ts`).
 - [x] Publish `docs/protocol.md`.
 
-## Phase 2: Multi-Agent Teamwork, JIT Leases & Independent Verification (Next — Awaiting Approval)
-- Persist tasks, discovery runs, workspaces, messages, JIT permission leases, and verification receipts in PostgreSQL.
-- Dispatch `execution_attempts` to `apps/worker` via authenticated internal API.
+## Phase 2: Multi-Agent Teamwork, Discovery & Independent Verification (Complete)
+- [x] Configure Vercel `DATABASE_URL` + `SESSION_SECRET` encrypted env vars.
+- [x] Add bounded retries & per-session budgets to `@agentmesh/ai`.
+- [x] Build synthetic `fixtures/repository-audit` with 4 deliberate defects and immutable acceptance tests.
+- [x] Implement weighted 40/35/15/10 `@agentmesh/discovery` persisted in `discovery_runs`.
+- [x] Implement 10-agent synthetic seed, 3-agent Atlas → Nova → Vex orchestrator, and `@agentmesh/verification` signed receipts.
+- [x] Expose `/api/v1/sessions/seed`, `/api/v1/tasks*`, and `/api/v1/workspaces*`.
+- [x] Pass all 24 automated Phase 2 tests against live Neon PostgreSQL (`tests/phase2-collaboration.test.ts`).
 
-## Phase 3: Adversarial Scenarios, Audit Chain & Hardening
+## Phase 3: Weighted Trust Engine, JIT Leases, Adversarial Runs & Hardening (Next — Awaiting Approval)
 - Persist `attack_runs` and full trust ledger transitions in PostgreSQL.
 - Retire client-side `NetworkSnapshot` serialization.

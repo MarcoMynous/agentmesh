@@ -20,9 +20,9 @@ AgentMesh is a pnpm + Turborepo TypeScript monorepo structured around strict sep
 | `packages/ui` | Shared Tailwind `cn` helper, semantic badge classes, and Light/Dark design tokens. | Verified (Phase 0) |
 | `packages/core` | Live in-memory Ed25519 + SHA-256 protocol engine powering the current hackathon demo & CLI (migration plan in `docs/core-migration-plan.md`). | Active (preserved) |
 | `packages/identity` | Phase 1 DB-backed Ed25519 registration, PoP challenges, 12-step message verification, atomic replay protection & key revocation. | Verified live on Neon (Phase 1) |
-| `packages/discovery` | Phase 1+ DB-backed autonomous partner discovery boundary. | Boundary & interface |
+| `packages/discovery` | Phase 2 deterministic 40/35/15/10 weighted discovery engine persisted in `discovery_runs`. | Verified live on Neon (Phase 2) |
 | `packages/policy` | Phase 1+ JIT permission lease & authorization boundary. | Boundary & interface |
 | `packages/trust` | Phase 1+ earned reputation & anti-Sybil ledger boundary. | Boundary & interface |
-| `packages/verification` | Phase 1+ independent deliverable verification boundary. | Boundary & interface |
+| `packages/verification` | Phase 2 independent verification engine, repository audit fixture, 10-agent seed, 3-agent orchestrator, and signed receipts. | Verified live on Neon (Phase 2) |
 | `packages/typescript-config` | Shared strict TypeScript configs (`base.json`, `node.json`, `nextjs.json`). | Verified |
 | `packages/eslint-config` | Shared ESLint flat config baseline. | Verified |

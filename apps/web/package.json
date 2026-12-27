@@ -12,10 +12,12 @@
   "dependencies": {
     "@agentmesh/core": "workspace:*",
     "@agentmesh/database": "workspace:*",
+    "@agentmesh/discovery": "workspace:*",
     "@agentmesh/identity": "workspace:*",
     "@agentmesh/protocol": "workspace:*",
     "@agentmesh/sandbox": "workspace:*",
     "@agentmesh/ui": "workspace:*",
+    "@agentmesh/verification": "workspace:*",
     "@xyflow/react": "^12.3.6",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",

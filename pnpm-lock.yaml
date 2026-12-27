@@ -209,6 +209,9 @@ importers:
       '@agentmesh/database':
         specifier: workspace:*
         version: link:../../packages/database
+      '@agentmesh/discovery':
+        specifier: workspace:*
+        version: link:../../packages/discovery
       '@agentmesh/identity':
         specifier: workspace:*
         version: link:../../packages/identity
@@ -221,6 +224,9 @@ importers:
       '@agentmesh/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@agentmesh/verification':
+        specifier: workspace:*
+        version: link:../../packages/verification
       '@xyflow/react':
         specifier: ^12.3.6
         version: 12.12.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -350,10 +356,20 @@ importers:
         version: 5.9.3
 
   packages/discovery:
+    dependencies:
+      '@agentmesh/database':
+        specifier: workspace:*
+        version: link:../database
+      '@agentmesh/protocol':
+        specifier: workspace:*
+        version: link:../protocol
     devDependencies:
       '@agentmesh/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
+      '@types/node':
+        specifier: ^22.10.0
+        version: 22.20.8
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
@@ -444,10 +460,26 @@ importers:
         version: 5.9.3
 
   packages/verification:
+    dependencies:
+      '@agentmesh/database':
+        specifier: workspace:*
+        version: link:../database
+      '@agentmesh/discovery':
+        specifier: workspace:*
+        version: link:../discovery
+      '@agentmesh/identity':
+        specifier: workspace:*
+        version: link:../identity
+      '@agentmesh/protocol':
+        specifier: workspace:*
+        version: link:../protocol
     devDependencies:
       '@agentmesh/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
+      '@types/node':
+        specifier: ^22.10.0
+        version: 22.20.8
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
