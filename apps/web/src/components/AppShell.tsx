@@ -57,7 +57,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const attacksLogged =
     snapshot?.auditLog.filter((e) => e.category === "attack").length ?? 0;
 
-  const crumb = ROUTE_BREADCRUMBS[pathname] ?? ROUTE_BREADCRUMBS["/"];
+  const crumb = pathname.startsWith("/agents/")
+    ? { group: "Explore", title: pathname.replace("/agents/", "") }
+    : ROUTE_BREADCRUMBS[pathname] ?? ROUTE_BREADCRUMBS["/"];
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);

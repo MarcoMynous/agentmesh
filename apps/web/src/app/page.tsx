@@ -269,7 +269,7 @@ export default function OverviewPage() {
             theme={theme}
             selectedAgentId={selectedAgentId}
             onSelectAgent={setSelectedAgentId}
-            onInspectAgent={setInspectAgentId}
+            onInspectAgent={(id) => router.push(`/agents/${id}`)}
             onToggleKillSwitch={(agent) =>
               setAgentStatus(agent.id, agent.status === "active" ? "paused" : "active")
             }

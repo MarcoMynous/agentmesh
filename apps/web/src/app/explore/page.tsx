@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   ArrowRight,
   Database,
@@ -648,17 +649,13 @@ export default function ExplorePage() {
                         verified tasks
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedAgentId(a.id);
-                        setViewMode("graph");
-                      }}
+                    <Link
+                      href={`/agents/${a.id}`}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated font-label text-label-sm transition-colors"
                     >
                       <span>View profile</span>
                       <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                    </Link>
                   </div>
                 </article>
               );
@@ -970,9 +967,6 @@ export default function ExplorePage() {
                 </div>
 
                 <div className="pt-3 border-t border-light-border dark:border-dark-border flex items-center justify-between gap-2">
-                  <span className="font-mono text-mono-xs text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
-                    {selectedAgent.tasksCompleted} verified tasks
-                  </span>
                   <button
                     type="button"
                     disabled={busy}
@@ -989,8 +983,14 @@ export default function ExplorePage() {
                     }`}
                   >
                     <Power className="w-3.5 h-3.5" />
-                    {selectedAgent.status === "active" ? "Pause agent" : "Resume agent"}
+                    {selectedAgent.status === "active" ? "Pause" : "Resume"}
                   </button>
+                  <Link
+                    href={`/agents/${selectedAgent.id}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm hover:opacity-90"
+                  >
+                    View full profile <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
               </>
             ) : (
