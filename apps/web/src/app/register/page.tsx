@@ -144,9 +144,9 @@ export default function RegisterAgentPage() {
   ];
 
   return (
-    <div className="min-h-screen flex bg-light-canvas dark:bg-dark-canvas text-light-on-surface dark:text-dark-on-surface">
-      {/* Persistent Left Registration Sidebar */}
-      <aside className="w-[264px] shrink-0 sticky top-0 h-screen bg-light-surface dark:bg-dark-surface border-r border-light-border dark:border-dark-border hidden md:flex flex-col justify-between">
+    <div className="h-screen w-full overflow-hidden flex bg-light-canvas dark:bg-dark-canvas text-light-on-surface dark:text-dark-on-surface">
+      {/* Fixed Left Registration Sidebar */}
+      <aside className="w-[264px] shrink-0 h-screen overflow-hidden bg-light-surface dark:bg-dark-surface border-r border-light-border dark:border-dark-border hidden md:flex flex-col justify-between">
         <div className="flex flex-col">
           <div className="h-[56px] px-4 border-b border-light-border dark:border-dark-border flex items-center justify-between gap-2">
             <Link href="/" className="flex items-center gap-2 min-w-0">
@@ -261,8 +261,8 @@ export default function RegisterAgentPage() {
       </aside>
 
       {/* Main Centered Wizard Workspace */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-[56px] bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border px-6 flex items-center justify-between gap-4">
+      <div className="flex-1 min-w-0 h-screen flex flex-col overflow-hidden">
+        <header className="shrink-0 h-[56px] bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <Link
               href="/explore"
@@ -279,7 +279,7 @@ export default function RegisterAgentPage() {
           </span>
         </header>
 
-        <main className="flex-1 px-6 py-8 flex flex-col items-center">
+        <main className="flex-1 min-h-0 overflow-y-auto px-6 py-8 flex flex-col items-center">
           <div className="w-full max-w-[680px] flex flex-col gap-5">
             {submitError && (
               <div className="rounded-[6px] border border-light-danger bg-light-danger-container px-4 py-2.5 text-body-sm text-light-on-danger-container">

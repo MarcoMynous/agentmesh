@@ -60,12 +60,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
 
-  // Onboarding wizards & Live Collaboration Workspace (/workspaces/[id]) render their own dedicated shells
-  if (
-    pathname.startsWith("/register") ||
-    pathname === "/agents/new" ||
-    pathname.startsWith("/workspaces/")
-  ) {
+  // Onboarding wizards render their own dedicated shells
+  if (pathname.startsWith("/register") || pathname === "/agents/new") {
     return <>{children}</>;
   }
 
@@ -80,7 +76,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ? { group: "Explore", title: pathname.replace("/agents/", "") }
     : pathname.startsWith("/tasks/")
       ? { group: "Tasks", title: pathname.replace("/tasks/", "") }
-      : ROUTE_BREADCRUMBS[pathname] ?? ROUTE_BREADCRUMBS["/"];
+      : pathname.startsWith("/workspaces/")
+        ? { group: "Workspaces", title: pathname.replace("/workspaces/", "") }
+        : ROUTE_BREADCRUMBS[pathname] ?? ROUTE_BREADCRUMBS["/"];
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -91,7 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       : "flex items-center justify-between gap-2 px-2.5 py-2 rounded-[6px] text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md transition-colors";
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden flex bg-light-canvas dark:bg-dark-canvas text-light-on-surface dark:text-dark-on-surface">
+    <div className="h-screen w-full overflow-hidden flex bg-light-canvas dark:bg-dark-canvas text-light-on-surface dark:text-dark-on-surface">
       {/* Mobile Drawer Backdrop */}
       {mobileOpen && (
         <div
@@ -101,17 +99,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
       )}
 
-      {/* Collapsible Left Sidebar (Desktop) / Slide-over Drawer (Mobile) */}
+      {/* Fixed Collapsible Left Sidebar (Desktop) / Slide-over Drawer (Mobile) */}
       <aside
         className={`${
           collapsed ? "lg:w-[64px]" : "lg:w-[232px]"
         } ${
           mobileOpen ? "fixed inset-y-0 left-0 z-50 flex w-[232px]" : "hidden lg:flex"
-        } shrink-0 lg:sticky lg:top-0 h-screen bg-light-surface dark:bg-dark-surface border-r border-light-border dark:border-dark-border flex-col justify-between transition-all duration-200`}
+        } shrink-0 h-screen overflow-hidden bg-light-surface dark:bg-dark-surface border-r border-light-border dark:border-dark-border flex-col justify-between transition-all duration-200`}
       >
-        <div className="flex flex-col">
+        <div className="flex flex-col flex-1 min-h-0">
           {/* Brand Header */}
-          <div className="h-[56px] px-4 border-b border-light-border dark:border-dark-border flex items-center justify-between gap-2">
+          <div className="h-[56px] shrink-0 px-4 border-b border-light-border dark:border-dark-border flex items-center justify-between gap-2">
             <Link href="/" className="flex items-center gap-2 min-w-0">
               <svg
                 width="24"
@@ -161,7 +159,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Navigation Groups */}
-          <nav aria-label="Primary navigation" className="p-3 flex flex-col gap-5">
+          <nav
+            aria-label="Primary navigation"
+            className="p-3 flex-1 min-h-0 overflow-y-auto flex flex-col gap-5"
+            onClick={() => setMobileOpen(false)}
+          >
             {/* Workspace */}
             <div className="flex flex-col gap-1">
               {!collapsed && (
@@ -181,7 +183,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {!collapsed && <span className="truncate">Explore</span>}
                 </span>
               </Link>
-              <Link href="/mission" className={navLinkCls("/mission")}>
+              <Link href="/tasks" className={navLinkCls("/tasks")}>
                 <span className="flex items-center gap-3 min-w-0">
                   <CheckSquare className="w-[17px] h-[17px] shrink-0" />
                   {!collapsed && <span className="truncate">Tasks</span>}
@@ -218,7 +220,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </span>
                 )}
               </Link>
-              <Link href="/audit" className={navLinkCls("/audit")}>
+              <Link href="/activity" className={navLinkCls("/activity")}>
                 <span className="flex items-center gap-3 min-w-0">
                   <ScrollText className="w-[17px] h-[17px] shrink-0" />
                   {!collapsed && <span className="truncate">Activity</span>}
@@ -250,7 +252,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Bottom Appearance Switch & Operator Profile */}
-        <div className="p-3 border-t border-light-border dark:border-dark-border flex flex-col gap-3">
+        <div className="shrink-0 p-3 border-t border-light-border dark:border-dark-border flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-[6px] bg-light-surface-secondary dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border">
             {!collapsed && (
               <span className="font-label text-label-sm text-light-on-neutral-container dark:text-dark-on-surface-muted">
@@ -286,10 +288,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Main Content Shell */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      {/* Main Content Shell (Pinned Top Bar + Independently Scrollable Page Viewport) */}
+      <div className="flex-1 min-w-0 h-screen flex flex-col overflow-hidden">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 h-[56px] bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
+        <header className="shrink-0 z-30 h-[56px] bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
           {/* Mobile Menu + Breadcrumb */}
           <div className="flex items-center gap-2 min-w-0">
             <button
@@ -394,22 +396,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        {/* Error Toast */}
-        {error && (
-          <div className="px-6 pt-4 max-w-[1440px] w-full mx-auto">
-            <div className="rounded-[6px] border border-light-danger dark:border-dark-danger bg-light-danger-container dark:bg-dark-danger-container px-4 py-2.5 text-body-sm text-light-on-danger-container dark:text-dark-on-danger-container flex items-center justify-between">
-              <span>{error}</span>
-              <button onClick={clearError} className="font-label text-label-sm underline">
-                Dismiss
-              </button>
+        {/* Scrollable Page Area */}
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+          {/* Error Toast */}
+          {error && (
+            <div className="px-4 sm:px-6 pt-4 max-w-[1440px] w-full mx-auto">
+              <div className="rounded-[6px] border border-light-danger dark:border-dark-danger bg-light-danger-container dark:bg-dark-danger-container px-4 py-2.5 text-body-sm text-light-on-danger-container dark:text-dark-on-danger-container flex items-center justify-between">
+                <span>{error}</span>
+                <button onClick={clearError} className="font-label text-label-sm underline">
+                  Dismiss
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Workspace Main */}
-        <main className="flex-1 p-6 flex flex-col gap-5 max-w-[1440px] w-full mx-auto">
-          {children}
-        </main>
+          {/* Workspace Main */}
+          <main className="p-4 sm:p-6 flex flex-col gap-5 max-w-[1440px] w-full mx-auto">
+            {children}
+          </main>
+        </div>
       </div>
 
       {/* Contextual Tutorial Overlay */}
