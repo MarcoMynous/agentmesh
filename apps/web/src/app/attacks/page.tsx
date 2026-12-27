@@ -466,14 +466,13 @@ export default function TrustSafetyPage() {
             {emergencyStopped ? "Resume mesh" : "Emergency freeze"}
           </button>
 
-          <button
-            type="button"
-            onClick={() => setAttackLabOpen((prev) => !prev)}
+          <Link
+            href="/attacks/lab"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90 transition-opacity"
           >
             <FlaskConical className="w-4 h-4" />
-            <span>{attackLabOpen ? "Hide Attack Lab" : "Attack Lab"}</span>
-          </button>
+            <span>Attack Lab</span>
+          </Link>
         </div>
       </section>
 
@@ -1246,13 +1245,12 @@ export default function TrustSafetyPage() {
                   <option value="detected">Detected</option>
                   <option value="recovered">Recovered</option>
                 </select>
-                <button
-                  type="button"
-                  onClick={() => setAttackLabOpen(true)}
+                <Link
+                  href="/attacks/lab"
                   className="px-2.5 py-1 rounded-[4px] bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-xs"
                 >
                   + Simulate attack
-                </button>
+                </Link>
               </div>
             </div>
 
