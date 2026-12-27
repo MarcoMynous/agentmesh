@@ -145,14 +145,13 @@ export default function OverviewPage() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setShowRegister(true)}
+          <Link
+            href="/register"
             className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-[6px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-border dark:border-dark-border font-label text-label-md hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated transition-colors whitespace-nowrap"
           >
             <UserPlus className="w-4 h-4" />
             <span>Register agent</span>
-          </button>
+          </Link>
           <button
             type="button"
             disabled={busy}

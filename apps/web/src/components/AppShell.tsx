@@ -50,6 +50,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
 
+  // Registration wizard renders its own dedicated ONBOARD stepper shell
+  if (pathname === "/register") {
+    return <>{children}</>;
+  }
+
   const emergencyStopped = snapshot?.globalEmergencyStop ?? false;
   const totalAgents = snapshot?.agents.length ?? 0;
   const activeAgents = snapshot?.agents.filter((a) => a.status === "active").length ?? 0;

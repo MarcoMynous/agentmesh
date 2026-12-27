@@ -15,6 +15,7 @@ import type {
 const STORAGE_KEY = "agentmesh_snapshot_v1";
 
 interface RegisterAgentPayload {
+  id?: string;
   name: string;
   role: string;
   description: string;
