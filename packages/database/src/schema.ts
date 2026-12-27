@@ -24,8 +24,22 @@ export const sandboxSessionStatusEnum = pgEnum("sandbox_session_status", [
 export const agentStatusEnum = pgEnum("agent_status", [
   "active",
   "paused",
+  "suspended",
+  "stopped",
   "restricted",
   "revoked",
+]);
+
+export const identityVerificationStateEnum = pgEnum("identity_verification_state", [
+  "unverified",
+  "challenge_pending",
+  "verified",
+  "revoked",
+]);
+
+export const messageDispositionEnum = pgEnum("message_disposition", [
+  "accepted",
+  "rejected",
 ]);
 
 export const reputationTierEnum = pgEnum("reputation_tier", [
@@ -141,10 +155,15 @@ export const agentKeys = pgTable(
       .notNull()
       .references(() => sandboxSessions.id, { onDelete: "cascade" }),
     agentId: uuid("agent_id").notNull(),
+    keyId: text("key_id").notNull(),
     algorithm: text("algorithm").notNull().default("ed25519"),
     publicKeyPem: text("public_key_pem").notNull(),
     keyFingerprint: text("key_fingerprint").notNull(),
+    verificationState: identityVerificationStateEnum("verification_state")
+      .notNull()
+      .default("challenge_pending"),
     status: keyStatusEnum("status").notNull().default("active"),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
   },
@@ -154,6 +173,7 @@ export const agentKeys = pgTable(
       foreignColumns: [agents.sessionId, agents.id],
       name: "agent_keys_session_agent_fk",
     }).onDelete("cascade"),
+    uniqueIndex("agent_keys_session_key_id_unique").on(t.sessionId, t.keyId),
     uniqueIndex("agent_keys_session_fingerprint_unique").on(t.sessionId, t.keyFingerprint),
     index("agent_keys_session_idx").on(t.sessionId),
   ]
@@ -168,13 +188,20 @@ export const registrationChallenges = pgTable(
     sessionId: uuid("session_id")
       .notNull()
       .references(() => sandboxSessions.id, { onDelete: "cascade" }),
-    agentId: uuid("agent_id"),
+    agentId: uuid("agent_id").notNull(),
+    keyId: text("key_id").notNull(),
+    publicKeyPem: text("public_key_pem").notNull(),
     nonce: text("nonce").notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     consumedAt: timestamp("consumed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    foreignKey({
+      columns: [t.sessionId, t.agentId],
+      foreignColumns: [agents.sessionId, agents.id],
+      name: "reg_challenges_session_agent_fk",
+    }).onDelete("cascade"),
     uniqueIndex("reg_challenges_session_nonce_unique").on(t.sessionId, t.nonce),
     index("reg_challenges_session_idx").on(t.sessionId),
   ]
@@ -679,4 +706,70 @@ export const executionAttempts = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("exec_attempts_session_status_idx").on(t.sessionId, t.status)]
+);
+
+// --- 23. Protocol Messages (Accepted Signed Messages — Atomic Replay & Uniqueness Guards) ---
+
+export const protocolMessages = pgTable(
+  "protocol_messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => sandboxSessions.id, { onDelete: "cascade" }),
+    messageId: uuid("message_id").notNull(),
+    protocolVersion: text("protocol_version").notNull(),
+    senderAgentId: uuid("sender_agent_id").notNull(),
+    recipientAgentId: uuid("recipient_agent_id").notNull(),
+    keyId: text("key_id").notNull(),
+    taskId: uuid("task_id"),
+    workspaceId: uuid("workspace_id"),
+    messageType: text("message_type").notNull(),
+    nonce: text("nonce").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    signature: text("signature").notNull(),
+    issuedAt: timestamp("issued_at", { withTimezone: true }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.sessionId, t.senderAgentId],
+      foreignColumns: [agents.sessionId, agents.id],
+      name: "proto_msgs_session_sender_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [t.sessionId, t.recipientAgentId],
+      foreignColumns: [agents.sessionId, agents.id],
+      name: "proto_msgs_session_recipient_fk",
+    }).onDelete("cascade"),
+    uniqueIndex("proto_msgs_session_message_id_unique").on(t.sessionId, t.messageId),
+    uniqueIndex("proto_msgs_session_sender_nonce_unique").on(
+      t.sessionId,
+      t.senderAgentId,
+      t.nonce
+    ),
+    index("proto_msgs_session_expires_idx").on(t.sessionId, t.expiresAt),
+  ]
+);
+
+// --- 24. Protocol Message Dispositions (Full Accepted & Rejected Audit Trail) ---
+
+export const protocolMessageDispositions = pgTable(
+  "protocol_message_dispositions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => sandboxSessions.id, { onDelete: "cascade" }),
+    messageId: text("message_id"),
+    senderId: text("sender_id"),
+    recipientId: text("recipient_id"),
+    messageType: text("message_type"),
+    disposition: messageDispositionEnum("disposition").notNull(),
+    reasonCode: text("reason_code").notNull(),
+    reasonDetail: text("reason_detail").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("proto_disp_session_idx").on(t.sessionId, t.createdAt)]
 );

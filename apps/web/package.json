@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@agentmesh/core": "workspace:*",
+    "@agentmesh/database": "workspace:*",
+    "@agentmesh/identity": "workspace:*",
     "@agentmesh/protocol": "workspace:*",
     "@agentmesh/sandbox": "workspace:*",
     "@agentmesh/ui": "workspace:*",

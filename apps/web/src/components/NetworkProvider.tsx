@@ -25,8 +25,27 @@ interface RegisterAgentPayload {
   initialTrust: number;
 }
 
+interface DbIdentityAgent {
+  id: string;
+  sessionId: string;
+  handle: string;
+  displayName: string;
+  ownerOrg: string;
+  status: string;
+  reputationTier: string;
+  reputationScore: number;
+  identity: {
+    keyId: string;
+    keyFingerprint: string;
+    verificationState: string;
+    keyStatus: string;
+  } | null;
+}
+
 interface NetworkContextValue {
   snapshot: NetworkSnapshot | null;
+  dbSessionId: string | null;
+  dbAgents: DbIdentityAgent[];
   lastMission: MissionResult | null;
   attackReports: Record<AttackType, AttackReport | null>;
   chainVerification: AuditChainVerification | null;
@@ -52,6 +71,8 @@ const NetworkContext = createContext<NetworkContextValue | null>(null);
 
 export function NetworkProvider({ children }: { children: React.ReactNode }) {
   const [snapshot, setSnapshot] = useState<NetworkSnapshot | null>(null);
+  const [dbSessionId, setDbSessionId] = useState<string | null>(null);
+  const [dbAgents, setDbAgents] = useState<DbIdentityAgent[]>([]);
   const [lastMission, setLastMission] = useState<MissionResult | null>(null);
   const [attackReports, setAttackReports] = useState<Record<AttackType, AttackReport | null>>({
     impersonation: null,
@@ -227,9 +248,65 @@ export function NetworkProvider({ children }: { children: React.ReactNode }) {
     [callAction]
   );
 
+  // Sync persistent Phase 1 DB sandbox session if DATABASE_URL + SESSION_SECRET are active
+  useEffect(() => {
+    let cancelled = false;
+    async function syncDbSession() {
+      try {
+        let res = await fetch("/api/v1/sessions");
+        if (res.status === 401) {
+          res = await fetch("/api/v1/sessions", { method: "POST" });
+        }
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled && data?.session?.id) {
+          setDbSessionId(data.session.id);
+          const listRes = await fetch("/api/v1/agents");
+          if (listRes.ok) {
+            const listData = await listRes.json();
+            if (!cancelled && Array.isArray(listData?.agents)) {
+              setDbAgents(listData.agents);
+            }
+          }
+        }
+      } catch {
+        // DB persistence unavailable in stateless mode; continue gracefully
+      }
+    }
+    syncDbSession();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const registerAgent = useCallback(
     async (payload: RegisterAgentPayload) => {
       const data = await callAction("register-agent", payload as unknown as Record<string, unknown>);
+      // Also persist to Phase 1 Neon PostgreSQL identity registry when configured
+      try {
+        const handle = payload.id ?? payload.name.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+        const dbRes = await fetch("/api/v1/agents", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            handle,
+            displayName: payload.name,
+            ownerOrg: payload.owner,
+            role: payload.role,
+            description: payload.description,
+            capabilities: payload.capabilities,
+            declaredScopes: payload.permissions,
+          }),
+        });
+        if (dbRes.ok) {
+          const dbData = await dbRes.json();
+          if (dbData?.agent) {
+            setDbAgents((prev) => [dbData.agent, ...prev]);
+          }
+        }
+      } catch {
+        // Stateless fallback remains active
+      }
       return Boolean(data?.agent);
     },
     [callAction]
@@ -269,6 +346,8 @@ export function NetworkProvider({ children }: { children: React.ReactNode }) {
     <NetworkContext.Provider
       value={{
         snapshot,
+        dbSessionId,
+        dbAgents,
         lastMission,
         attackReports,
         chainVerification,

@@ -1,11 +1,29 @@
 import { z } from "zod";
 
 /**
+ * Domain-separated signing contexts to prevent cross-context signature reuse.
+ */
+export const PROTOCOL_VERSION = "1.0" as const;
+export const SIGNING_CONTEXT_MESSAGE = "AGENTMESH_PROTOCOL_V1_MSG" as const;
+export const SIGNING_CONTEXT_CHALLENGE = "AGENTMESH_PROTOCOL_V1_CHALLENGE" as const;
+
+/**
  * Explicit lifecycle states for AgentMesh domain entities.
  * Identity and earned reputation are strictly separate concepts.
  */
-export const AgentStatusSchema = z.enum(["active", "paused", "restricted", "revoked"]);
+export const AgentStatusSchema = z.enum(["active", "suspended", "stopped", "revoked"]);
 export type AgentStatus = z.infer<typeof AgentStatusSchema>;
+
+export const IdentityVerificationStateSchema = z.enum([
+  "unverified",
+  "challenge_pending",
+  "verified",
+  "revoked",
+]);
+export type IdentityVerificationState = z.infer<typeof IdentityVerificationStateSchema>;
+
+export const KeyLifecycleStateSchema = z.enum(["active", "rotated", "revoked"]);
+export type KeyLifecycleState = z.infer<typeof KeyLifecycleStateSchema>;
 
 export const ReputationTierSchema = z.enum(["new", "established", "verified", "restricted"]);
 export type ReputationTier = z.infer<typeof ReputationTierSchema>;
@@ -66,6 +84,20 @@ export const ExecutionAttemptStatusSchema = z.enum([
 ]);
 export type ExecutionAttemptStatus = z.infer<typeof ExecutionAttemptStatusSchema>;
 
+/**
+ * Foundational Phase 1 structured agent-to-agent message types.
+ */
+export const ProtocolMessageTypeSchema = z.enum([
+  "AGENT_DISCOVER",
+  "TASK_DELEGATION",
+  "TASK_ACCEPTED",
+  "PERMISSION_REQUEST",
+  "DELIVERABLE_SUBMITTED",
+  "VERIFICATION_REQUEST",
+  "VERIFICATION_RESULT",
+]);
+export type ProtocolMessageType = z.infer<typeof ProtocolMessageTypeSchema>;
+
 export const CapabilitySchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -77,10 +109,13 @@ export type Capability = z.infer<typeof CapabilitySchema>;
 export const AgentIdentitySchema = z.object({
   agentId: z.string().uuid(),
   sessionId: z.string().uuid(),
+  keyId: z.string().min(4).max(128),
   algorithm: z.literal("ed25519"),
   publicKeyPem: z.string().min(1),
   keyFingerprint: z.string().min(8),
-  keyStatus: z.enum(["active", "rotated", "revoked"]),
+  verificationState: IdentityVerificationStateSchema,
+  keyStatus: KeyLifecycleStateSchema,
+  registeredAt: z.string().datetime(),
   verifiedAt: z.string().datetime().nullable(),
 });
 export type AgentIdentity = z.infer<typeof AgentIdentitySchema>;
@@ -101,6 +136,32 @@ export const AgentSchema = z.object({
   createdAt: z.string().datetime(),
 });
 export type Agent = z.infer<typeof AgentSchema>;
+
+/**
+ * Registration & Proof-of-Possession schemas (Phase 1)
+ */
+export const RegisterAgentRequestSchema = z.object({
+  handle: z
+    .string()
+    .min(2)
+    .max(64)
+    .regex(/^@?[a-zA-Z0-9._-]+$/, "Handle may only contain letters, digits, ., _, -"),
+  displayName: z.string().min(1).max(120),
+  ownerOrg: z.string().min(1).max(120),
+  role: z.string().min(1).max(120).default("Autonomous Agent"),
+  description: z.string().max(1000).default(""),
+  capabilities: z.array(z.string().min(1)).min(1).max(20),
+  declaredScopes: z.array(z.string().min(1)).max(20).default(["read:repo"]),
+  publicKeyPem: z.string().min(32).max(4096).optional(),
+  keyId: z.string().min(4).max(128).optional(),
+});
+export type RegisterAgentRequest = z.infer<typeof RegisterAgentRequestSchema>;
+
+export const VerifyChallengeRequestSchema = z.object({
+  challengeId: z.string().uuid(),
+  signature: z.string().min(16).max(512),
+});
+export type VerifyChallengeRequest = z.infer<typeof VerifyChallengeRequestSchema>;
 
 export const TaskSchema = z.object({
   id: z.string().uuid(),
@@ -132,7 +193,14 @@ export const AgentMessageSchema = z.object({
   workspaceId: z.string().uuid(),
   senderId: z.string().min(1),
   senderType: z.enum(["agent", "human", "system"]),
-  kind: z.enum(["discovery", "tool_result", "permission_request", "directive", "deliverable", "verification"]),
+  kind: z.enum([
+    "discovery",
+    "tool_result",
+    "permission_request",
+    "directive",
+    "deliverable",
+    "verification",
+  ]),
   content: z.string().min(1),
   signature: z.string().optional(),
   createdAt: z.string().datetime(),
@@ -255,18 +323,29 @@ export const SandboxSessionSchema = z.object({
 export type SandboxSession = z.infer<typeof SandboxSessionSchema>;
 
 /**
- * Typed Signed Message Envelope.
- * Cryptographic signing, verification, and replay-nonce enforcement belong to Phase 1 (@agentmesh/identity).
+ * Unsigned payload portion of a Phase 1 structured signed agent message.
  */
-export const SignedMessageEnvelopeSchema = z.object({
-  protocolVersion: z.literal("1.0"),
+export const SignedMessageBodySchema = z.object({
+  protocolVersion: z.literal(PROTOCOL_VERSION),
   sessionId: z.string().uuid(),
-  senderAgentId: z.string().uuid(),
-  action: z.string().min(1),
-  nonce: z.string().min(16),
-  timestamp: z.string().datetime(),
+  messageId: z.string().uuid(),
+  senderId: z.string().uuid(),
+  recipientId: z.string().uuid(),
+  keyId: z.string().min(4).max(128),
+  taskId: z.string().uuid().optional(),
+  workspaceId: z.string().uuid().optional(),
+  messageType: ProtocolMessageTypeSchema,
+  issuedAt: z.string().datetime(),
+  expiresAt: z.string().datetime(),
+  nonce: z.string().min(16).max(128),
   payload: z.record(z.unknown()),
-  signature: z.string().min(1),
-  keyFingerprint: z.string().min(8),
+});
+export type SignedMessageBody = z.infer<typeof SignedMessageBodySchema>;
+
+/**
+ * Full Signed Agent Message Envelope (Phase 1).
+ */
+export const SignedMessageEnvelopeSchema = SignedMessageBodySchema.extend({
+  signature: z.string().min(16).max(512),
 });
 export type SignedMessageEnvelope = z.infer<typeof SignedMessageEnvelopeSchema>;

@@ -206,6 +206,12 @@ importers:
       '@agentmesh/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@agentmesh/database':
+        specifier: workspace:*
+        version: link:../../packages/database
+      '@agentmesh/identity':
+        specifier: workspace:*
+        version: link:../../packages/identity
       '@agentmesh/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
@@ -355,10 +361,20 @@ importers:
   packages/eslint-config: {}
 
   packages/identity:
+    dependencies:
+      '@agentmesh/database':
+        specifier: workspace:*
+        version: link:../database
+      '@agentmesh/protocol':
+        specifier: workspace:*
+        version: link:../protocol
     devDependencies:
       '@agentmesh/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
+      '@types/node':
+        specifier: ^22.10.0
+        version: 22.20.8
       typescript:
         specifier: ^5.7.2
         version: 5.9.3

@@ -48,6 +48,7 @@ describe.skipIf(!dbEnabled)("Phase 0.1 — Live Neon PostgreSQL connectivity & s
       await db.insert(agentKeys).values({
         sessionId: sessionA.id,
         agentId: agentA.id,
+        keyId: `key-${sessionA.id.slice(0, 8)}`,
         publicKeyPem: "-----BEGIN PUBLIC KEY-----\nTEST\n-----END PUBLIC KEY-----",
         keyFingerprint: `fp-${sessionA.id.slice(0, 8)}`,
       });
@@ -57,6 +58,7 @@ describe.skipIf(!dbEnabled)("Phase 0.1 — Live Neon PostgreSQL connectivity & s
         db.insert(agentKeys).values({
           sessionId: sessionB.id,
           agentId: agentA.id,
+          keyId: `key-cross-${sessionB.id.slice(0, 8)}`,
           publicKeyPem: "-----BEGIN PUBLIC KEY-----\nCROSS\n-----END PUBLIC KEY-----",
           keyFingerprint: `fp-cross-${sessionB.id.slice(0, 8)}`,
         })

@@ -19,7 +19,7 @@ AgentMesh is a pnpm + Turborepo TypeScript monorepo structured around strict sep
 | `packages/sandbox` | HMAC-SHA256 visitor sandbox session cookie signing, verification, expiry, and cross-session authorization guard. | Verified (Phase 0 & 0.1) |
 | `packages/ui` | Shared Tailwind `cn` helper, semantic badge classes, and Light/Dark design tokens. | Verified (Phase 0) |
 | `packages/core` | Live in-memory Ed25519 + SHA-256 protocol engine powering the current hackathon demo & CLI (migration plan in `docs/core-migration-plan.md`). | Active (preserved) |
-| `packages/identity` | Phase 1 DB-backed Ed25519 registration & nonce replay boundary. | Boundary & interface |
+| `packages/identity` | Phase 1 DB-backed Ed25519 registration, PoP challenges, 12-step message verification, atomic replay protection & key revocation. | Verified live on Neon (Phase 1) |
 | `packages/discovery` | Phase 1+ DB-backed autonomous partner discovery boundary. | Boundary & interface |
 | `packages/policy` | Phase 1+ JIT permission lease & authorization boundary. | Boundary & interface |
 | `packages/trust` | Phase 1+ earned reputation & anti-Sybil ledger boundary. | Boundary & interface |

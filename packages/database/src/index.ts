@@ -2,7 +2,7 @@ import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import * as schema from "./schema.js";
 
-export { and, desc, eq, lt } from "drizzle-orm";
+export { and, desc, eq, isNull, lt } from "drizzle-orm";
 export * from "./schema.js";
 
 export type AgentMeshDb = ReturnType<typeof createDatabaseClient>;

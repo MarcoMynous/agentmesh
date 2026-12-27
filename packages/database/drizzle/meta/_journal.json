@@ -8,6 +8,13 @@
       "when": 1798404178704,
       "tag": "0000_salty_speed_demon",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798405812640,
+      "tag": "0001_clear_lady_bullseye",
+      "breakpoints": true
     }
   ]
 }

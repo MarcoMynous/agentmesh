@@ -53,13 +53,16 @@ describe("Phase 0 — Protocol schemas (@agentmesh/protocol)", () => {
     const envelope = SignedMessageEnvelopeSchema.parse({
       protocolVersion: "1.0",
       sessionId,
-      senderAgentId: agentId,
-      action: "submit_deliverable",
+      messageId: randomUUID(),
+      senderId: agentId,
+      recipientId: randomUUID(),
+      keyId: "key-89ab12cd",
+      messageType: "DELIVERABLE_SUBMITTED",
+      issuedAt: now,
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
       nonce: "nonce-1234567890abcdef",
-      timestamp: now,
       payload: { taskId: randomUUID() },
-      signature: "ed25519:signature-placeholder",
-      keyFingerprint: "fp-89ab12cd",
+      signature: "ed25519:signature-placeholder-123456",
     });
     expect(envelope.protocolVersion).toBe("1.0");
     expect(TaskStatusSchema.parse("verifying")).toBe("verifying");
