@@ -23,3 +23,86 @@
   background-image: radial-gradient(circle at 1px 1px, rgba(63, 63, 70, 0.35) 1px, transparent 0);
   background-size: 24px 24px;
 }
+
+/* Smooth GPU-accelerated orbital rotation for the live Agent Topology */
+@keyframes orbit-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbit-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.orbit-inner {
+  transform-box: view-box;
+  transform-origin: 320px 210px;
+  animation: orbit-cw 34s linear infinite;
+}
+
+.orbit-inner-counter {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: orbit-ccw 34s linear infinite;
+}
+
+.orbit-mid {
+  transform-box: view-box;
+  transform-origin: 320px 210px;
+  animation: orbit-ccw 52s linear infinite;
+}
+
+.orbit-mid-counter {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: orbit-cw 52s linear infinite;
+}
+
+.orbit-outer {
+  transform-box: view-box;
+  transform-origin: 320px 210px;
+  animation: orbit-cw 72s linear infinite;
+}
+
+.orbit-outer-counter {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: orbit-ccw 72s linear infinite;
+}
+
+.orbit-paused .orbit-inner,
+.orbit-paused .orbit-inner-counter,
+.orbit-paused .orbit-mid,
+.orbit-paused .orbit-mid-counter,
+.orbit-paused .orbit-outer,
+.orbit-paused .orbit-outer-counter {
+  animation-play-state: paused;
+}
+
+/* Subtle custom scrollbars for contained dashboard boxes */
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(113, 113, 122, 0.35);
+  border-radius: 9999px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(113, 113, 122, 0.6);
+}

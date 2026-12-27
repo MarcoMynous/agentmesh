@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import {
   AgentMeshNetwork,
-  createDefaultNetwork,
+  createEmptyNetwork,
+  createSampleNetwork,
   runAllAttacks,
   runBadWorkAttack,
   runFakeReviewsAttack,
@@ -19,11 +20,11 @@ function hydrateNetwork(snapshot?: NetworkSnapshot): AgentMeshNetwork {
   if (snapshot && snapshot.version === 1 && Array.isArray(snapshot.agents)) {
     return AgentMeshNetwork.fromSnapshot(snapshot);
   }
-  return createDefaultNetwork();
+  return createEmptyNetwork();
 }
 
 export async function GET() {
-  const network = createDefaultNetwork();
+  const network = createEmptyNetwork();
   return NextResponse.json({
     snapshot: network.exportSnapshot(),
     chainVerification: network.verifyAuditChain(),
@@ -34,6 +35,7 @@ type ActionRequest = {
   snapshot?: NetworkSnapshot;
   action:
     | "reset"
+    | "load-sample"
     | "run-mission"
     | "run-attack"
     | "run-all-attacks"
@@ -50,10 +52,18 @@ export async function POST(req: Request) {
     const body = (await req.json()) as ActionRequest;
 
     if (body.action === "reset") {
-      const fresh = createDefaultNetwork();
+      const fresh = createEmptyNetwork();
       return NextResponse.json({
         snapshot: fresh.exportSnapshot(),
         chainVerification: fresh.verifyAuditChain(),
+      });
+    }
+
+    if (body.action === "load-sample") {
+      const sample = createSampleNetwork();
+      return NextResponse.json({
+        snapshot: sample.exportSnapshot(),
+        chainVerification: sample.verifyAuditChain(),
       });
     }
 

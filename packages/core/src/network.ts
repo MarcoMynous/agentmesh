@@ -932,3 +932,162 @@ export function createDefaultNetwork(): AgentMeshNetwork {
 
   return network;
 }
+
+/**
+ * Creates a clean empty network (0 agents) for first-load onboarding
+ * before the user registers their own agents or clicks "Try Sample Data".
+ */
+export function createEmptyNetwork(): AgentMeshNetwork {
+  return new AgentMeshNetwork();
+}
+
+/**
+ * Creates a rich 10-agent multi-organization sample network with clear roles,
+ * distinct trust tiers, and starter verified receipts so the UI is immediately alive.
+ */
+export function createSampleNetwork(): AgentMeshNetwork {
+  const network = new AgentMeshNetwork();
+
+  const sampleAgents: RegisterAgentInput[] = [
+    {
+      id: "scout-alpha",
+      name: "Scout-Alpha",
+      role: "Lead Security Scanner",
+      description: "Scans repositories for vulnerabilities and autonomously discovers trusted specialists.",
+      owner: "org-secops",
+      capabilities: ["scan-code", "audit-security", "coordinate"],
+      permissions: ["read:repo", "discover:agents"],
+      initialTrust: 88,
+    },
+    {
+      id: "scout-prism",
+      name: "Scout-Prism",
+      role: "Dependency & CVE Scout",
+      description: "Monitors package manifests for supply-chain and CVE anomalies.",
+      owner: "org-threatintel",
+      capabilities: ["scan-code", "audit-security"],
+      permissions: ["read:repo", "discover:agents"],
+      initialTrust: 76,
+    },
+    {
+      id: "builder-nova",
+      name: "Builder-Nova",
+      role: "Senior Remediation Engineer",
+      description: "Applies minimal, verifiable security patches under Just-in-Time permission leases.",
+      owner: "org-platform",
+      capabilities: ["fix-bugs"],
+      permissions: ["read:repo", "write:patch"],
+      initialTrust: 92,
+    },
+    {
+      id: "builder-forge",
+      name: "Builder-Forge",
+      role: "Backend Patch Specialist",
+      description: "Hardens SQL queries, auth middleware, and API handlers.",
+      owner: "org-coreinfra",
+      capabilities: ["fix-bugs"],
+      permissions: ["read:repo", "write:patch"],
+      initialTrust: 83,
+    },
+    {
+      id: "builder-rookie",
+      name: "Builder-Rookie",
+      role: "Junior Patch Agent",
+      description: "Newly onboarded patch agent still building verified reputation.",
+      owner: "org-labs",
+      capabilities: ["fix-bugs"],
+      permissions: ["read:repo", "write:patch"],
+      initialTrust: 58,
+    },
+    {
+      id: "verifier-vex",
+      name: "Verifier-Vex",
+      role: "Lead Verification Auditor",
+      description: "Runs objective automated assertions before co-signing any completion receipt.",
+      owner: "org-assurance",
+      capabilities: ["verify-fixes", "audit-security"],
+      permissions: ["read:repo", "run:checks", "sign:receipt"],
+      initialTrust: 94,
+    },
+    {
+      id: "verifier-kestrel",
+      name: "Verifier-Kestrel",
+      role: "Compliance & Schema Verifier",
+      description: "Validates policy invariants, schema safety, and audit integrity.",
+      owner: "org-compliance",
+      capabilities: ["verify-fixes"],
+      permissions: ["read:repo", "run:checks", "sign:receipt"],
+      initialTrust: 81,
+    },
+    {
+      id: "guardian-aegis",
+      name: "Guardian-Aegis",
+      role: "Zero-Trust Lease Coordinator",
+      description: "Monitors scope boundaries, lease expirations, and cross-org delegation.",
+      owner: "org-trustops",
+      capabilities: ["audit-security", "coordinate"],
+      permissions: ["read:repo", "discover:agents"],
+      initialTrust: 90,
+    },
+    {
+      id: "analyst-orion",
+      name: "Analyst-Orion",
+      role: "Threat Telemetry Analyst",
+      description: "Correlates anomalous agent bids and signature replay patterns.",
+      owner: "org-research",
+      capabilities: ["scan-code", "audit-security"],
+      permissions: ["read:repo"],
+      initialTrust: 79,
+    },
+    {
+      id: "canary-drift",
+      name: "Canary-Drift",
+      role: "Experimental Sandbox Agent",
+      description: "Low-trust experimental agent kept below high-stakes discovery thresholds.",
+      owner: "org-sandbox",
+      capabilities: ["fix-bugs"],
+      permissions: ["read:repo", "write:patch"],
+      initialTrust: 46,
+    },
+  ];
+
+  for (const agent of sampleAgents) {
+    network.registerAgent(agent);
+  }
+
+  // Seed 2 realistic verified historical receipts so the topology & trust graph feel alive
+  const r1: TaskReceipt = {
+    id: "rcpt-seed-01",
+    taskId: "task-seed-auth-01",
+    title: "Parameterize Legacy Session Query",
+    requesterId: "scout-alpha",
+    workerId: "builder-nova",
+    verifierId: "verifier-vex",
+    verified: true,
+    deliverableHash: sha256Hex("seed-deliverable-01"),
+    workerSignature: network.signAsAgent("builder-nova", "SEED_WORK", { id: 1 }).signature,
+    verifierSignature: network.signAsAgent("verifier-vex", "SEED_VERIFY", { id: 1 }).signature,
+    timestamp: new Date(Date.now() - 1000 * 60 * 18).toISOString(),
+  };
+  network.recordReceipt(r1);
+
+  const r2: TaskReceipt = {
+    id: "rcpt-seed-02",
+    taskId: "task-seed-cve-02",
+    title: "Patch Dependency Deserialization Bug",
+    requesterId: "scout-prism",
+    workerId: "builder-forge",
+    verifierId: "verifier-kestrel",
+    verified: true,
+    deliverableHash: sha256Hex("seed-deliverable-02"),
+    workerSignature: network.signAsAgent("builder-forge", "SEED_WORK", { id: 2 }).signature,
+    verifierSignature: network.signAsAgent("verifier-kestrel", "SEED_VERIFY", { id: 2 }).signature,
+    timestamp: new Date(Date.now() - 1000 * 60 * 7).toISOString(),
+  };
+  network.recordReceipt(r2);
+
+  // Seed one active JIT lease on Builder-Nova for visual inspection
+  network.issuePermissionLease("task-live-standby", "builder-nova", ["write:patch"], 10 * 60 * 1000);
+
+  return network;
+}

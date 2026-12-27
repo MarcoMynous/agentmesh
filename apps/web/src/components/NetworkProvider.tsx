@@ -43,6 +43,7 @@ interface NetworkContextValue {
   registerAgent: (payload: RegisterAgentPayload) => Promise<boolean>;
   verifyChain: () => Promise<void>;
   simulateTamper: () => Promise<void>;
+  loadSampleData: () => Promise<void>;
   resetNetwork: () => Promise<void>;
 }
 
@@ -245,6 +246,15 @@ export function NetworkProvider({ children }: { children: React.ReactNode }) {
     }
   }, [callAction]);
 
+  const loadSampleData = useCallback(async () => {
+    const data = await callAction("load-sample");
+    if (data?.snapshot) {
+      setLastMission(null);
+      setTamperTestResult(null);
+      setAttackReports({ impersonation: null, "fake-reviews": null, "bad-work": null });
+    }
+  }, [callAction]);
+
   const resetNetwork = useCallback(async () => {
     const data = await callAction("reset");
     if (data?.snapshot) {
@@ -275,6 +285,7 @@ export function NetworkProvider({ children }: { children: React.ReactNode }) {
         registerAgent,
         verifyChain,
         simulateTamper,
+        loadSampleData,
         resetNetwork,
       }}
     >
