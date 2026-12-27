@@ -322,7 +322,7 @@ export default function RegisterAgentPage() {
                   </button>
 
                   <Link
-                    href="/docs"
+                    href="/register/api"
                     className="text-left bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-[8px] p-5 flex flex-col justify-between gap-5 hover:bg-light-canvas dark:hover:bg-dark-surface-elevated transition-colors"
                   >
                     <div className="space-y-3">

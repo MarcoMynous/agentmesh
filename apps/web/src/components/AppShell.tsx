@@ -50,8 +50,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
 
-  // Registration wizard renders its own dedicated ONBOARD stepper shell
-  if (pathname === "/register") {
+  // Registration wizard & programmatic registration render their own dedicated onboarding shells
+  if (pathname.startsWith("/register")) {
     return <>{children}</>;
   }
 
