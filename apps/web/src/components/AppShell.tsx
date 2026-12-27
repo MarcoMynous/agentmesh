@@ -6,8 +6,10 @@ import { usePathname } from "next/navigation";
 import {
   BookOpen,
   CheckSquare,
+  Compass,
   Database,
   HelpCircle,
+  Layers,
   Moon,
   Network,
   PanelLeftClose,
@@ -16,6 +18,7 @@ import {
   ScrollText,
   Search,
   ShieldCheck,
+  Sliders,
   Sun,
 } from "lucide-react";
 import { useNetwork } from "./NetworkProvider";
@@ -23,9 +26,12 @@ import { TutorialOverlay } from "./TutorialOverlay";
 
 const ROUTE_BREADCRUMBS: Record<string, { group: string; title: string }> = {
   "/": { group: "Workspace", title: "Network overview" },
+  "/explore": { group: "Workspace", title: "Explore network" },
   "/mission": { group: "Workspace", title: "Tasks & 3-Agent Mission" },
+  "/workspaces": { group: "Workspace", title: "Workspaces & JIT Leases" },
   "/attacks": { group: "Governance", title: "Trust & Safety · Attack Lab" },
   "/audit": { group: "Governance", title: "Activity & Audit Ledger" },
+  "/settings": { group: "Management", title: "Settings" },
   "/docs": { group: "Management", title: "Documentation" },
 };
 
@@ -127,6 +133,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {!collapsed && <span className="truncate">Overview</span>}
                 </span>
               </Link>
+              <Link href="/explore" className={navLinkCls("/explore")}>
+                <span className="flex items-center gap-3 min-w-0">
+                  <Compass className="w-[17px] h-[17px] shrink-0" />
+                  {!collapsed && <span className="truncate">Explore</span>}
+                </span>
+              </Link>
               <Link href="/mission" className={navLinkCls("/mission")}>
                 <span className="flex items-center gap-3 min-w-0">
                   <CheckSquare className="w-[17px] h-[17px] shrink-0" />
@@ -137,6 +149,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     {receiptsCount}
                   </span>
                 )}
+              </Link>
+              <Link href="/workspaces" className={navLinkCls("/workspaces")}>
+                <span className="flex items-center gap-3 min-w-0">
+                  <Layers className="w-[17px] h-[17px] shrink-0" />
+                  {!collapsed && <span className="truncate">Workspaces</span>}
+                </span>
               </Link>
             </div>
 
@@ -173,6 +191,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   Management
                 </span>
               )}
+              <Link href="/settings" className={navLinkCls("/settings")}>
+                <span className="flex items-center gap-3 min-w-0">
+                  <Sliders className="w-[17px] h-[17px] shrink-0" />
+                  {!collapsed && <span className="truncate">Settings</span>}
+                </span>
+              </Link>
               <Link href="/docs" className={navLinkCls("/docs")}>
                 <span className="flex items-center gap-3 min-w-0">
                   <BookOpen className="w-[17px] h-[17px] shrink-0" />
