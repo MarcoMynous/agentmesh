@@ -75,10 +75,10 @@ export default function WorkspacesPage() {
         agents: [getAgentChip("scout-alpha"), aChip],
         recentActivity: `Issued JIT lease ${l.id} for [${l.scopes.join(", ")}]`,
         intervention: `Active JIT permission lease: ${aChip.name} holds temporary [${l.scopes.join(", ")}] scope until task completion or human revocation.`,
-        primaryAction: "Inspect task & lease",
-        primaryHref: `/tasks/${l.taskId}`,
-        secondaryAction: "Audit log",
-        secondaryHref: "/audit",
+        primaryAction: "Open live workspace",
+        primaryHref: `/workspaces/ws-${l.id.slice(-4)}`,
+        secondaryAction: "View task",
+        secondaryHref: `/tasks/${l.taskId}`,
       });
     }
 
@@ -127,10 +127,10 @@ export default function WorkspacesPage() {
         ],
         recentActivity: `Verifier co-signed receipt ${r.id}`,
         intervention: null,
-        primaryAction: "View deliverables",
-        primaryHref: `/tasks/${r.taskId}`,
-        secondaryAction: "Tasks",
-        secondaryHref: "/mission",
+        primaryAction: "Open workspace",
+        primaryHref: `/workspaces/ws-${r.id.slice(-4)}`,
+        secondaryAction: "View task",
+        secondaryHref: `/tasks/${r.taskId}`,
       });
     }
 

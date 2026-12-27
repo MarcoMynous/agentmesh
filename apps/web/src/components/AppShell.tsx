@@ -50,8 +50,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
 
-  // Registration wizard & programmatic registration render their own dedicated onboarding shells
-  if (pathname.startsWith("/register")) {
+  // Onboarding wizards & Live Collaboration Workspace (/workspaces/[id]) render their own dedicated shells
+  if (pathname.startsWith("/register") || pathname.startsWith("/workspaces/")) {
     return <>{children}</>;
   }
 
