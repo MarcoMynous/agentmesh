@@ -5,6 +5,7 @@ node_modules/
 
 # Builds
 .next/
+.turbo/
 out/
 dist/
 build/

@@ -5,14 +5,22 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@agentmesh/core": "*",
+    "@agentmesh/core": "workspace:*",
+    "@agentmesh/protocol": "workspace:*",
+    "@agentmesh/sandbox": "workspace:*",
+    "@agentmesh/ui": "workspace:*",
+    "@xyflow/react": "^12.3.6",
+    "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",
     "next": "^15.1.7",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "tailwind-merge": "^2.6.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

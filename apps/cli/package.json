@@ -9,10 +9,12 @@
     "attack:fake-reviews": "tsx src/run.ts fake-reviews",
     "attack:bad-work": "tsx src/run.ts bad-work",
     "attack:all": "tsx src/run.ts all",
-    "test": "tsx --test src/agentmesh.test.ts"
+    "test": "tsx --test src/agentmesh.test.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@agentmesh/core": "*"
+    "@agentmesh/core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

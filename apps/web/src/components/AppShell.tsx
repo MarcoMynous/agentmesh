@@ -27,11 +27,17 @@ import { TutorialOverlay } from "./TutorialOverlay";
 const ROUTE_BREADCRUMBS: Record<string, { group: string; title: string }> = {
   "/": { group: "Workspace", title: "Network overview" },
   "/explore": { group: "Workspace", title: "Explore network" },
+  "/agents/new": { group: "Workspace", title: "Register agent" },
   "/mission": { group: "Workspace", title: "Tasks & 3-Agent Mission" },
+  "/tasks": { group: "Workspace", title: "Tasks" },
+  "/tasks/new": { group: "Workspace", title: "New task" },
   "/workspaces": { group: "Workspace", title: "Workspaces & JIT Leases" },
   "/attacks": { group: "Governance", title: "Trust & Safety" },
   "/attacks/lab": { group: "Trust & Safety", title: "Attack Laboratory" },
+  "/trust": { group: "Governance", title: "Trust & Safety" },
+  "/trust/lab": { group: "Trust & Safety", title: "Attack Laboratory" },
   "/audit": { group: "Governance", title: "Activity & Audit Ledger" },
+  "/activity": { group: "Governance", title: "Network activity" },
   "/settings": { group: "Management", title: "Settings" },
   "/docs": { group: "Management", title: "Documentation" },
 };
@@ -52,7 +58,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [showGuide, setShowGuide] = useState(false);
 
   // Onboarding wizards & Live Collaboration Workspace (/workspaces/[id]) render their own dedicated shells
-  if (pathname.startsWith("/register") || pathname.startsWith("/workspaces/")) {
+  if (
+    pathname.startsWith("/register") ||
+    pathname === "/agents/new" ||
+    pathname.startsWith("/workspaces/")
+  ) {
     return <>{children}</>;
   }
 
