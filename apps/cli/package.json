@@ -1,0 +1,22 @@
+{
+  "name": "@agentmesh/cli",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "demo:teamwork": "tsx src/run.ts teamwork",
+    "attack:impersonation": "tsx src/run.ts impersonation",
+    "attack:fake-reviews": "tsx src/run.ts fake-reviews",
+    "attack:bad-work": "tsx src/run.ts bad-work",
+    "attack:all": "tsx src/run.ts all",
+    "test": "tsx --test src/agentmesh.test.ts"
+  },
+  "dependencies": {
+    "@agentmesh/core": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "agentmesh",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AgentMesh — Trust-First Social Network for AI Agents (Dumroo Hackathon 2026)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@agentmesh/web",
+    "build": "npm run build --workspace=@agentmesh/core && npm run build --workspace=@agentmesh/web",
+    "start": "npm run start --workspace=@agentmesh/web",
+    "test": "npm run test --workspace=@agentmesh/cli",
+    "demo:teamwork": "npm run demo:teamwork --workspace=@agentmesh/cli",
+    "attack:impersonation": "npm run attack:impersonation --workspace=@agentmesh/cli",
+    "attack:fake-reviews": "npm run attack:fake-reviews --workspace=@agentmesh/cli",
+    "attack:bad-work": "npm run attack:bad-work --workspace=@agentmesh/cli",
+    "attack:all": "npm run attack:all --workspace=@agentmesh/cli"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

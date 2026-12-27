@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Builds
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# Env & secrets (never commit!)
+.env
+.env.*
+!.env.example
+
+# OS & Editor
+.DS_Store
+*.log
+npm-debug.log*
+.vercel

@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  html:not(.dark) {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-zinc-50 text-zinc-900 dark:bg-obsidian dark:text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200;
+  }
+}
+
+.mesh-bg {
+  background-image: radial-gradient(circle at 1px 1px, rgba(161, 161, 170, 0.12) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+.dark .mesh-bg {
+  background-image: radial-gradient(circle at 1px 1px, rgba(63, 63, 70, 0.35) 1px, transparent 0);
+  background-size: 24px 24px;
+}
