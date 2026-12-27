@@ -20,12 +20,18 @@ interface DiscoveryCandidate {
   handle: string;
   displayName: string;
   eligible: boolean;
+  rejectionReasons?: string[];
   rejectionReason?: string;
-  compositeScore: number;
-  capabilityScore: number;
-  reputationScore: number;
-  experienceScore: number;
-  availabilityScore: number;
+  reputationScore?: number;
+  verifiedCount?: number;
+  breakdown?: {
+    capabilityCompatibility?: number;
+    normalizedReputation?: number;
+    relevantExperience?: number;
+    availability?: number;
+    weightedTotal?: number;
+  };
+  compositeScore?: number;
 }
 
 interface DiscoveryRunRow {
@@ -282,6 +288,15 @@ export function LiveDbTaskDetail({ taskId }: { taskId: string }) {
                     <tbody className="divide-y divide-light-border dark:divide-dark-border">
                       {(run.candidates ?? []).map((c) => {
                         const isWinner = run.selectedAgentId === c.agentId;
+                        const totalScore = c.breakdown?.weightedTotal ?? c.compositeScore ?? 0;
+                        const capPct = Math.round((c.breakdown?.capabilityCompatibility ?? 0) * 100);
+                        const repPct = Math.round((c.breakdown?.normalizedReputation ?? 0) * 100);
+                        const expPct = Math.round((c.breakdown?.relevantExperience ?? 0) * 100);
+                        const availPct = Math.round((c.breakdown?.availability ?? 0) * 100);
+                        const reasonText =
+                          c.rejectionReasons && c.rejectionReasons.length > 0
+                            ? c.rejectionReasons.join("; ")
+                            : c.rejectionReason ?? "Ineligible";
                         return (
                           <tr key={c.agentId}>
                             <td className="py-2.5 pr-3 font-medium text-light-on-surface dark:text-dark-on-surface">
@@ -291,11 +306,10 @@ export function LiveDbTaskDetail({ taskId }: { taskId: string }) {
                               </span>
                             </td>
                             <td className="py-2.5 pr-3 font-mono font-semibold">
-                              {c.compositeScore.toFixed(1)}
+                              {Number(totalScore).toFixed(1)}
                             </td>
                             <td className="py-2.5 pr-3 font-mono text-[12px] text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                              {Math.round(c.capabilityScore)} / {Math.round(c.reputationScore)} /{" "}
-                              {Math.round(c.experienceScore)} / {Math.round(c.availabilityScore)}
+                              {capPct}% / {repPct}% / {expPct}% / {availPct}%
                             </td>
                             <td className="py-2.5">
                               {isWinner ? (
@@ -308,7 +322,7 @@ export function LiveDbTaskDetail({ taskId }: { taskId: string }) {
                                 </span>
                               ) : (
                                 <span className="text-[12px] text-light-danger dark:text-dark-danger">
-                                  Excluded: {c.rejectionReason ?? "Ineligible"}
+                                  Excluded: {reasonText}
                                 </span>
                               )}
                             </td>
