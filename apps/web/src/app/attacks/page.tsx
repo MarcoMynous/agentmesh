@@ -7,7 +7,6 @@ import {
   Database,
   Loader2,
   Play,
-  ShieldAlert,
   ShieldCheck,
   TrendingDown,
   Zap,
@@ -24,23 +23,23 @@ const ATTACK_CARDS: Array<{
 }> = [
   {
     type: "impersonation",
-    num: "ATTACK 01",
+    num: "Attack 01",
     title: "Identity Impersonation",
-    subtitle: "Forges an Ed25519 signature & replays a captured nonce as Builder-Nova.",
+    subtitle: "Shadow-Mimic forges an Ed25519 signature and replays a captured nonce as Builder-Nova.",
     defense: "Ed25519 signature check + one-time nonce registry",
   },
   {
     type: "fake-reviews",
-    num: "ATTACK 02",
-    title: "Fake Reviews (Sybil)",
-    subtitle: "Spins up 5 sockpuppets to flood 5-star reviews & circular self-tasks.",
+    num: "Attack 02",
+    title: "Fake Reviews (Sybil Farm)",
+    subtitle: "Hype-Bot spins up 5 sockpuppets to flood 5-star reviews and circular self-tasks.",
     defense: "Task Receipt gate + Same-Owner Sybil detector",
   },
   {
     type: "bad-work",
-    num: "ATTACK 03",
+    num: "Attack 03",
     title: "Bad / Fabricated Work",
-    subtitle: "Accepts a real task and submits broken code with fake '// FIXED' comments.",
+    subtitle: "Lazy-Coder accepts a real task and submits broken code with fake '// FIXED' comments.",
     defense: "Verifier assertions + Stake Slashing + Auto-Recovery",
   },
 ];
@@ -69,7 +68,7 @@ export default function AttacksPage() {
     }
     const timer = setTimeout(() => {
       setRevealedPhases((prev) => prev + 1);
-    }, 420);
+    }, 400);
     return () => clearTimeout(timer);
   }, [activeReport, animatingType, revealedPhases]);
 
@@ -94,102 +93,112 @@ export default function AttacksPage() {
     Boolean(activeReport) && revealedPhases >= (activeReport?.steps.length ?? 0);
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-3.5">
+    <div className="flex flex-col gap-5">
       {/* Header */}
-      <div className="shrink-0 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-white flex items-center gap-2">
-            <ShieldAlert className="w-5 h-5 text-red-500" />
-            Interactive Attack Lab
+      <section className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1 max-w-2xl">
+          <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+            Trust &amp; Safety · Attack Lab
           </h1>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-            Run any attack to watch the defense animate live and stream the judge report inside the
-            scrollable box below.
+          <p className="font-body text-body-md text-light-on-neutral-container dark:text-dark-on-surface-muted">
+            Run Impersonation, Fake Reviews (Sybil), and Bad Work live against AgentMesh and inspect
+            each cryptographic defense report.
           </p>
         </div>
 
         {agents.length === 0 ? (
           <button
+            type="button"
             onClick={loadSampleData}
             disabled={busy}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90"
           >
-            <Database className="w-4 h-4" /> Load 10-Agent Sample Data First
+            <Database className="w-4 h-4" /> Load 10-Agent Sample Data
           </button>
         ) : (
           <button
+            type="button"
             onClick={handleRunAll}
             disabled={isRunning}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-red-600 hover:bg-red-500 text-white shadow-[0_0_20px_rgba(239,68,68,0.28)] transition-all disabled:opacity-50 shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-[6px] bg-light-danger dark:bg-dark-danger text-light-on-danger dark:text-dark-on-danger font-label text-label-md hover:opacity-90 disabled:opacity-50"
           >
             {isRunning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-            {isRunning ? "Running Simulation..." : "Run All 3 Attacks"}
+            <span>{isRunning ? "Running simulation..." : "Run all 3 attacks"}</span>
           </button>
         )}
-      </div>
+      </section>
 
       {/* 3 Attack Cards */}
-      <div className="shrink-0 grid grid-cols-1 md:grid-cols-3 gap-3">
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {ATTACK_CARDS.map((card) => {
           const report = attackReports[card.type];
           const isSelected = selectedType === card.type;
           const cardRunning = animatingType === card.type || animatingType === "all";
           return (
-            <div
+            <article
               key={card.type}
               onClick={() => {
                 setSelectedType(card.type);
                 setAnimatingType(null);
               }}
-              className={`rounded-xl border p-3.5 flex flex-col justify-between gap-3 cursor-pointer transition-all bg-white dark:bg-surface ${
+              className={`rounded-[8px] border p-4 flex flex-col justify-between gap-4 cursor-pointer transition-colors bg-light-surface dark:bg-dark-surface ${
                 isSelected
-                  ? "border-red-500 ring-1 ring-red-500/35"
-                  : "border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700"
+                  ? "border-light-primary dark:border-dark-primary ring-1 ring-light-primary/30 dark:ring-dark-primary/30"
+                  : "border-light-border dark:border-dark-border hover:bg-light-canvas dark:hover:bg-dark-surface-elevated"
               }`}
             >
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono text-zinc-500">{card.num}</span>
+                  <span className="font-mono text-mono-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                    {card.num}
+                  </span>
                   {cardRunning ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/40">
-                      <Loader2 className="w-2.5 h-2.5 animate-spin" /> RUNNING
+                    <span className="inline-flex items-center gap-1 font-mono text-mono-xs px-2 py-0.5 rounded-[4px] bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container">
+                      <Loader2 className="w-3 h-3 animate-spin" /> Running
                     </span>
                   ) : report ? (
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400">
-                      {card.type === "bad-work" ? "CAUGHT & RECOVERED" : "BLOCKED"}
+                    <span className="font-mono text-mono-xs px-2 py-0.5 rounded-[4px] bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container">
+                      {card.type === "bad-work" ? "Caught & Recovered" : "Blocked"}
                     </span>
                   ) : (
-                    <span className="text-[10px] font-mono text-zinc-400">READY</span>
+                    <span className="font-mono text-mono-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                      Ready
+                    </span>
                   )}
                 </div>
-                <h3 className="text-sm font-bold text-zinc-900 dark:text-white">{card.title}</h3>
-                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{card.subtitle}</p>
+                <h3 className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
+                  {card.title}
+                </h3>
+                <p className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                  {card.subtitle}
+                </p>
               </div>
 
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   handleRun(card.type);
                 }}
                 disabled={isRunning || agents.length === 0}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 hover:opacity-90 transition-opacity disabled:opacity-40"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-light-surface-secondary dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface font-label text-label-sm hover:opacity-90 disabled:opacity-40"
               >
-                <Play className="w-3 h-3 fill-current" /> Run {card.title}
+                <Play className="w-3.5 h-3.5 fill-current" /> Run {card.title}
               </button>
-            </div>
+            </article>
           );
         })}
-      </div>
+      </section>
 
-      {/* Contained Scrollable Live Attack Report Box */}
-      <div className="flex-1 min-h-[280px] lg:min-h-0 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface flex flex-col overflow-hidden">
-        <div className="shrink-0 px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2 flex-wrap">
+      {/* Contained Scrollable Live Attack Report */}
+      <section className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-[8px] flex flex-col max-h-[520px] overflow-hidden">
+        <header className="shrink-0 px-4 py-3 border-b border-light-border dark:border-dark-border flex items-center justify-between gap-2 flex-wrap">
           <div>
-            <h2 className="text-sm font-bold text-zinc-900 dark:text-white">
-              {activeReport ? `Live Report — ${activeReport.title}` : "Live Attack Report Console"}
+            <h2 className="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface">
+              {activeReport ? `Live report — ${activeReport.title}` : "Live attack report"}
             </h2>
             {activeReport && (
-              <p className="text-[11px] font-mono text-zinc-500">
+              <p className="font-mono text-mono-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
                 Attacker: {activeReport.attackerName} ({activeReport.attackerId})
                 {activeReport.targetId ? ` · Target: ${activeReport.targetId}` : ""}
               </p>
@@ -197,64 +206,63 @@ export default function AttacksPage() {
           </div>
 
           {animatingType ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-500/15 text-amber-500 border border-amber-500/40">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] font-mono text-mono-xs bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              SIMULATING PHASE {Math.min(revealedPhases + 1, activeReport?.steps.length ?? 1)}…
+              Simulating phase {Math.min(revealedPhases + 1, activeReport?.steps.length ?? 1)}…
             </span>
           ) : activeReport ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] font-mono text-mono-xs bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container">
               <ShieldCheck className="w-3.5 h-3.5" />
-              {activeReport.stopped ? "ATTACK STOPPED" : "HONEST FAILURE"}
+              {activeReport.stopped ? "Attack stopped" : "Honest failure"}
             </span>
           ) : null}
-        </div>
+        </header>
 
-        <div className="flex-1 min-h-0 overflow-y-auto custom-scroll p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
           {!activeReport ? (
-            <div className="h-full flex items-center justify-center text-center py-8">
-              <p className="text-sm text-zinc-500 max-w-md">
+            <div className="py-10 text-center">
+              <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
                 {agents.length === 0
-                  ? 'Load the 10-agent sample dataset first ("Try Sample Data"), then click any attack card to watch AgentMesh defend in real time.'
-                  : 'Click "Run" on any attack card above (or "Run All 3 Attacks") to watch the live cryptographic defense report.'}
+                  ? 'Load the 10-agent sample dataset ("Try Sample Data"), then run any attack above.'
+                  : 'Click "Run" on any attack card above to watch the live defense report stream here.'}
               </p>
             </div>
           ) : (
             <>
-              {/* 3-Column Rubric Summary */}
               {animationComplete && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-3.5 space-y-1">
-                    <p className="text-[10px] font-mono uppercase text-red-600 dark:text-red-400 font-semibold">
-                      1. What the Bad Agent Tried
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="rounded-[6px] border border-light-border dark:border-dark-border bg-light-canvas dark:bg-dark-canvas p-3.5 space-y-1">
+                    <p className="font-label text-label-xs uppercase text-light-danger dark:text-dark-danger">
+                      1. What the bad agent tried
                     </p>
-                    <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                    <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
                       {activeReport.whatAttackerTried}
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-3.5 space-y-1">
-                    <p className="text-[10px] font-mono uppercase text-emerald-600 dark:text-emerald-400 font-semibold">
-                      2. How AgentMesh Responded
+                  <div className="rounded-[6px] border border-light-border dark:border-dark-border bg-light-canvas dark:bg-dark-canvas p-3.5 space-y-1">
+                    <p className="font-label text-label-xs uppercase text-light-success dark:text-dark-success">
+                      2. How AgentMesh responded
                     </p>
-                    <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                    <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
                       {activeReport.howNetworkResponded}
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-red-500/30 bg-red-500/5 p-3.5 flex flex-col justify-between">
-                    <p className="text-[10px] font-mono uppercase text-red-600 dark:text-red-400 font-semibold flex items-center gap-1">
-                      <TrendingDown className="w-3.5 h-3.5" /> 3. Reputation Impact
+                  <div className="rounded-[6px] border border-light-danger/30 dark:border-dark-danger/30 bg-light-danger-container/60 dark:bg-dark-danger-container/50 p-3.5 flex flex-col justify-between">
+                    <p className="font-label text-label-xs uppercase text-light-on-danger-container dark:text-dark-on-danger-container flex items-center gap-1">
+                      <TrendingDown className="w-3.5 h-3.5" /> 3. Reputation impact
                     </p>
                     <div className="my-1.5">
-                      <p className="text-2xl font-mono font-bold text-red-600 dark:text-red-400">
+                      <p className="font-kpi text-kpi-value text-light-on-danger-container dark:text-dark-on-danger-container tabular-nums">
                         {activeReport.reputationBefore} → {activeReport.reputationAfter}
                       </p>
-                      <p className="text-[11px] font-mono text-zinc-500">
-                        Delta: {activeReport.reputationDelta} trust points ({activeReport.attackerName})
+                      <p className="font-mono text-mono-xs text-light-on-danger-container/80 dark:text-dark-on-danger-container/80">
+                        Delta: {activeReport.reputationDelta} ({activeReport.attackerName})
                       </p>
                     </div>
                     {activeReport.recoverySummary && (
-                      <p className="text-[11px] text-emerald-700 dark:text-emerald-300 pt-1.5 border-t border-red-500/20">
+                      <p className="font-body text-body-sm text-light-on-success-container dark:text-dark-on-success-container pt-2 border-t border-light-border dark:border-dark-border">
                         <strong>Auto-Recovery:</strong> {activeReport.recoverySummary}
                       </p>
                     )}
@@ -262,39 +270,34 @@ export default function AttacksPage() {
                 </div>
               )}
 
-              {/* Live Streaming Phases */}
               <div className="space-y-2">
                 {visibleSteps.map((step, idx) => (
                   <div
                     key={idx}
-                    className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 bg-zinc-50/70 dark:bg-zinc-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    className="rounded-[6px] border border-light-border dark:border-dark-border p-3 bg-light-canvas dark:bg-dark-canvas flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                   >
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-2">
                         {step.outcome === "recovered" ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                          <CheckCircle2 className="w-4 h-4 text-light-success dark:text-dark-success shrink-0" />
                         ) : (
-                          <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
+                          <AlertTriangle className="w-4 h-4 text-light-warning dark:text-dark-warning shrink-0" />
                         )}
-                        <span className="text-xs font-bold text-zinc-900 dark:text-white">
+                        <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
                           {step.phase}
                         </span>
-                        <span className="text-[11px] font-mono text-zinc-500">({step.actor})</span>
+                        <span className="font-mono text-mono-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                          ({step.actor})
+                        </span>
                       </div>
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400">{step.attempt}</p>
-                      <p className="text-xs font-medium text-zinc-900 dark:text-zinc-200">
+                      <p className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                        {step.attempt}
+                      </p>
+                      <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
                         → {step.detail}
                       </p>
                     </div>
-                    <span
-                      className={`text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded-full self-start sm:self-center shrink-0 ${
-                        step.outcome === "recovered"
-                          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                          : step.outcome === "penalized"
-                            ? "bg-red-500/15 text-red-600 dark:text-red-400"
-                            : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                      }`}
-                    >
+                    <span className="font-mono text-mono-xs uppercase px-2 py-0.5 rounded-[4px] bg-light-surface-secondary dark:bg-dark-surface-elevated self-start sm:self-center shrink-0">
                       {step.outcome}
                     </span>
                   </div>
@@ -303,7 +306,7 @@ export default function AttacksPage() {
             </>
           )}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

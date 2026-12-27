@@ -61,7 +61,7 @@ export function NetworkProvider({ children }: { children: React.ReactNode }) {
   const [tamperTestResult, setTamperTestResult] = useState<AuditChainVerification | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"dark" | "light">("light");
 
   // Sync dark mode class on <html>
   useEffect(() => {

@@ -4,29 +4,30 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity,
   BookOpen,
-  Cpu,
+  CheckSquare,
   Database,
   HelpCircle,
   Moon,
-  OctagonAlert,
-  Play,
+  Network,
+  PanelLeftClose,
+  PanelLeftOpen,
   RotateCcw,
   ScrollText,
-  ShieldAlert,
+  Search,
+  ShieldCheck,
   Sun,
 } from "lucide-react";
 import { useNetwork } from "./NetworkProvider";
 import { TutorialOverlay } from "./TutorialOverlay";
 
-const NAV_ITEMS = [
-  { href: "/", label: "Agents", icon: Cpu },
-  { href: "/mission", label: "Mission Control", icon: Activity },
-  { href: "/attacks", label: "Attack Lab", icon: ShieldAlert },
-  { href: "/audit", label: "Audit Log", icon: ScrollText },
-  { href: "/docs", label: "Docs", icon: BookOpen },
-];
+const ROUTE_BREADCRUMBS: Record<string, { group: string; title: string }> = {
+  "/": { group: "Workspace", title: "Network overview" },
+  "/mission": { group: "Workspace", title: "Tasks & 3-Agent Mission" },
+  "/attacks": { group: "Governance", title: "Trust & Safety · Attack Lab" },
+  "/audit": { group: "Governance", title: "Activity & Audit Ledger" },
+  "/docs": { group: "Management", title: "Documentation" },
+};
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -37,183 +38,312 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     clearError,
     theme,
     toggleTheme,
-    setEmergencyStop,
     loadSampleData,
     resetNetwork,
   } = useNetwork();
+  const [collapsed, setCollapsed] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
 
   const emergencyStopped = snapshot?.globalEmergencyStop ?? false;
-  const activeCount = snapshot?.agents.filter((a) => a.status === "active").length ?? 0;
-  const totalCount = snapshot?.agents.length ?? 0;
+  const totalAgents = snapshot?.agents.length ?? 0;
+  const activeAgents = snapshot?.agents.filter((a) => a.status === "active").length ?? 0;
+  const receiptsCount = snapshot?.receipts.length ?? 0;
+  const attacksLogged =
+    snapshot?.auditLog.filter((e) => e.category === "attack").length ?? 0;
+
+  const crumb = ROUTE_BREADCRUMBS[pathname] ?? ROUTE_BREADCRUMBS["/"];
+
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href);
+
+  const navLinkCls = (href: string) =>
+    isActive(href)
+      ? "flex items-center justify-between gap-2 px-2.5 py-2 rounded-[6px] bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md"
+      : "flex items-center justify-between gap-2 px-2.5 py-2 rounded-[6px] text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md transition-colors";
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden mesh-bg flex flex-col">
-      {/* Top Command Header */}
-      <header className="shrink-0 z-30 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/85 dark:bg-obsidian/85 backdrop-blur-xl">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center shadow-[0_0_16px_rgba(16,185,129,0.2)]">
-              <div className="w-3 h-3 rounded-full bg-emerald-400 group-hover:scale-110 transition-transform" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-semibold tracking-tight text-sm sm:text-base text-zinc-900 dark:text-white">
+    <div className="min-h-screen flex bg-light-canvas dark:bg-dark-canvas text-light-on-surface dark:text-dark-on-surface">
+      {/* Collapsible Left Sidebar */}
+      <aside
+        className={`${
+          collapsed ? "w-[64px]" : "w-[232px]"
+        } shrink-0 sticky top-0 h-screen bg-light-surface dark:bg-dark-surface border-r border-light-border dark:border-dark-border flex flex-col justify-between transition-all duration-200`}
+      >
+        <div className="flex flex-col">
+          {/* Brand Header */}
+          <div className="h-[56px] px-4 border-b border-light-border dark:border-dark-border flex items-center justify-between gap-2">
+            <Link href="/" className="flex items-center gap-2 min-w-0">
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                className="shrink-0 text-light-primary dark:text-dark-primary"
+                aria-hidden="true"
+              >
+                <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" strokeWidth="1.75" />
+                <circle cx="8.5" cy="9" r="1.75" fill="currentColor" />
+                <circle cx="15.5" cy="9" r="1.75" fill="currentColor" />
+                <circle cx="12" cy="15.5" r="1.75" fill="currentColor" />
+                <path
+                  d="M9.8 10.2L11.2 14M14.2 10.2L12.8 14M10.25 9H13.75"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                />
+              </svg>
+              {!collapsed && (
+                <span className="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface tracking-tight truncate">
                   AgentMesh
                 </span>
-                <span className="hidden md:inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400">
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      emergencyStopped
-                        ? "bg-red-500 animate-pulse"
-                        : totalCount === 0
-                          ? "bg-zinc-400"
-                          : "bg-emerald-500"
-                    }`}
-                  />
-                  {emergencyStopped
-                    ? "HALTED"
-                    : totalCount === 0
-                      ? "EMPTY"
-                      : `${activeCount}/${totalCount} ACTIVE`}
+              )}
+            </Link>
+            <button
+              type="button"
+              onClick={() => setCollapsed((c) => !c)}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="p-1 rounded-[4px] text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated transition-colors"
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="w-4 h-4" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+
+          {/* Navigation Groups */}
+          <nav aria-label="Primary navigation" className="p-3 flex flex-col gap-5">
+            {/* Workspace */}
+            <div className="flex flex-col gap-1">
+              {!collapsed && (
+                <span className="px-2.5 font-label text-label-xs uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                  Workspace
+                </span>
+              )}
+              <Link href="/" className={navLinkCls("/")}>
+                <span className="flex items-center gap-3 min-w-0">
+                  <Network className="w-[17px] h-[17px] shrink-0" />
+                  {!collapsed && <span className="truncate">Overview</span>}
+                </span>
+              </Link>
+              <Link href="/mission" className={navLinkCls("/mission")}>
+                <span className="flex items-center gap-3 min-w-0">
+                  <CheckSquare className="w-[17px] h-[17px] shrink-0" />
+                  {!collapsed && <span className="truncate">Tasks</span>}
+                </span>
+                {!collapsed && receiptsCount > 0 && (
+                  <span className="font-mono text-mono-xs px-1.5 py-0.5 rounded-[4px] bg-light-surface-secondary dark:bg-dark-surface-elevated text-light-on-neutral-container dark:text-dark-on-surface-muted tabular-nums">
+                    {receiptsCount}
+                  </span>
+                )}
+              </Link>
+            </div>
+
+            {/* Governance */}
+            <div className="flex flex-col gap-1">
+              {!collapsed && (
+                <span className="px-2.5 font-label text-label-xs uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                  Governance
+                </span>
+              )}
+              <Link href="/attacks" className={navLinkCls("/attacks")}>
+                <span className="flex items-center gap-3 min-w-0">
+                  <ShieldCheck className="w-[17px] h-[17px] shrink-0" />
+                  {!collapsed && <span className="truncate">Trust &amp; Safety</span>}
+                </span>
+                {!collapsed && attacksLogged > 0 && (
+                  <span className="font-mono text-mono-xs px-1.5 py-0.5 rounded-[4px] bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container tabular-nums">
+                    {attacksLogged}
+                  </span>
+                )}
+              </Link>
+              <Link href="/audit" className={navLinkCls("/audit")}>
+                <span className="flex items-center gap-3 min-w-0">
+                  <ScrollText className="w-[17px] h-[17px] shrink-0" />
+                  {!collapsed && <span className="truncate">Activity</span>}
+                </span>
+              </Link>
+            </div>
+
+            {/* Management */}
+            <div className="flex flex-col gap-1">
+              {!collapsed && (
+                <span className="px-2.5 font-label text-label-xs uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                  Management
+                </span>
+              )}
+              <Link href="/docs" className={navLinkCls("/docs")}>
+                <span className="flex items-center gap-3 min-w-0">
+                  <BookOpen className="w-[17px] h-[17px] shrink-0" />
+                  {!collapsed && <span className="truncate">Documentation</span>}
+                </span>
+              </Link>
+            </div>
+          </nav>
+        </div>
+
+        {/* Bottom Appearance Switch & Operator Profile */}
+        <div className="p-3 border-t border-light-border dark:border-dark-border flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-[6px] bg-light-surface-secondary dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border">
+            {!collapsed && (
+              <span className="font-label text-label-sm text-light-on-neutral-container dark:text-dark-on-surface-muted">
+                Appearance
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Switch color theme"
+              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[4px] bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface font-label text-label-sm hover:opacity-90 transition-opacity mx-auto sm:mx-0"
+            >
+              {theme === "dark" ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+              {!collapsed && <span>{theme === "dark" ? "Dark" : "Light"}</span>}
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2.5 px-1 py-0.5">
+            <div className="w-8 h-8 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container border border-light-border dark:border-dark-border flex items-center justify-center shrink-0 font-label text-label-sm">
+              EV
+            </div>
+            {!collapsed && (
+              <div className="min-w-0 flex flex-col">
+                <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
+                  Elena Vance
+                </span>
+                <span className="font-mono text-mono-xs text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">
+                  Ops Lead · op-014
                 </span>
               </div>
-            </div>
-          </Link>
+            )}
+          </div>
+        </div>
+      </aside>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Prominent Try Sample Data Button */}
+      {/* Main Content Shell */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Bar */}
+        <header className="sticky top-0 z-30 h-[56px] bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border px-6 flex items-center justify-between gap-4">
+          {/* Breadcrumb */}
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hidden sm:inline">
+              {crumb.group}
+            </span>
+            <span className="text-light-on-surface-muted dark:text-dark-on-surface-muted hidden sm:inline">
+              /
+            </span>
+            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
+              {crumb.title}
+            </span>
+          </div>
+
+          {/* Search, Try Sample Data, Guide & Network Status Pill */}
+          <div className="flex items-center gap-2.5">
+            <div className="relative w-[220px] hidden xl:block">
+              <Search className="w-4 h-4 text-light-on-surface-muted dark:text-dark-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                aria-label="Global search"
+                placeholder="Search agents, tasks..."
+                className="w-full pl-9 pr-11 py-1.5 rounded-[6px] bg-light-canvas dark:bg-dark-canvas border border-light-border dark:border-dark-border text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary"
+              />
+              <span className="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-[4px] bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border">
+                ⌘K
+              </span>
+            </div>
+
             <button
+              type="button"
               onClick={loadSampleData}
               disabled={busy}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all disabled:opacity-50 ${
-                totalCount === 0
-                  ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-[0_0_20px_rgba(16,185,129,0.35)]"
-                  : "border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20"
-              }`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap"
             >
               <Database className="w-3.5 h-3.5" />
               <span>Try Sample Data</span>
             </button>
 
+            {totalAgents > 0 && (
+              <button
+                type="button"
+                onClick={resetNetwork}
+                disabled={busy}
+                title="Clear all network data"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated font-label text-label-sm transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Clear</span>
+              </button>
+            )}
+
             <button
+              type="button"
               onClick={() => setShowGuide(true)}
-              title="Open interactive page guide"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface hover:bg-zinc-100 dark:hover:bg-elevated text-zinc-700 dark:text-zinc-300 transition-colors"
+              title="Open page walkthrough"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated font-label text-label-sm transition-colors"
             >
-              <HelpCircle className="w-3.5 h-3.5 text-emerald-500" />
-              <span className="hidden sm:inline">Guide</span>
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Guide</span>
             </button>
 
-            <button
-              onClick={resetNetwork}
-              disabled={busy || totalCount === 0}
-              title="Clear all data"
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface hover:bg-zinc-100 dark:hover:bg-elevated text-zinc-700 dark:text-zinc-300 transition-colors disabled:opacity-40"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Clear</span>
-            </button>
-
-            <button
-              onClick={toggleTheme}
-              title="Toggle dark/light theme"
-              className="p-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface hover:bg-zinc-100 dark:hover:bg-elevated text-zinc-600 dark:text-zinc-300 transition-colors"
-            >
-              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-
-            <button
-              onClick={() => setEmergencyStop(!emergencyStopped)}
-              disabled={busy || !snapshot}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold tracking-wide transition-all disabled:opacity-50 ${
+            <div
+              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-light-border dark:border-dark-border ${
                 emergencyStopped
-                  ? "bg-emerald-600 hover:bg-emerald-500 text-white"
-                  : "bg-red-600 hover:bg-red-500 text-white shadow-[0_0_16px_rgba(239,68,68,0.28)]"
+                  ? "bg-light-danger-container dark:bg-dark-danger-container text-light-on-danger-container dark:text-dark-on-danger-container"
+                  : totalAgents === 0
+                    ? "bg-light-neutral-container dark:bg-dark-neutral-container text-light-on-neutral-container dark:text-dark-on-neutral-container"
+                    : "bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container"
               }`}
             >
-              {emergencyStopped ? (
-                <>
-                  <Play className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">RESUME</span>
-                </>
-              ) : (
-                <>
-                  <OctagonAlert className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">STOP</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Global Emergency Stop Banner */}
-      {emergencyStopped && (
-        <div className="shrink-0 bg-red-500/15 border-b border-red-500/40 px-4 py-2 text-center text-xs text-red-700 dark:text-red-300 flex items-center justify-center gap-3">
-          <OctagonAlert className="w-4 h-4 shrink-0" />
-          <span>
-            <strong>Global Emergency Stop active.</strong> All agent actions and leases are halted.
-          </span>
-          <button
-            onClick={() => setEmergencyStop(false)}
-            className="underline font-semibold hover:text-red-500 dark:hover:text-white"
-          >
-            Resume
-          </button>
-        </div>
-      )}
-
-      {/* Error Banner */}
-      {error && (
-        <div className="shrink-0 max-w-[1440px] mx-auto w-full px-4 sm:px-6 pt-3">
-          <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-700 dark:text-red-300 flex items-center justify-between">
-            <span>{error}</span>
-            <button onClick={clearError} className="font-semibold hover:underline">
-              Dismiss
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Main Viewport-Fitted Content Area */}
-      <main className="flex-1 min-h-0 max-w-[1440px] mx-auto w-full px-4 sm:px-6 pt-4 pb-20 lg:overflow-hidden flex flex-col">
-        {children}
-      </main>
-
-      {/* Frosted-Glass Floating Pill Navigation Tab Bar */}
-      <nav
-        aria-label="Primary navigation"
-        className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[95vw]"
-      >
-        <div className="flex items-center gap-1 p-1.5 rounded-full border border-zinc-300/80 dark:border-zinc-700/80 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-2xl shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
-          {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-            const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${
-                  active
-                    ? "bg-zinc-900 text-white dark:bg-emerald-500 dark:text-zinc-950 shadow-[0_0_18px_rgba(16,185,129,0.35)]"
-                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800/80"
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  emergencyStopped
+                    ? "bg-light-danger dark:bg-dark-danger animate-pulse"
+                    : totalAgents === 0
+                      ? "bg-light-neutral-badge dark:bg-dark-neutral-badge"
+                      : "bg-light-success dark:bg-dark-success"
                 }`}
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span className="hidden sm:inline">{label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+              />
+              <span className="font-label text-label-sm whitespace-nowrap">
+                {emergencyStopped
+                  ? "Delegations paused"
+                  : totalAgents === 0
+                    ? "Clean workspace"
+                    : "Mesh operational"}
+              </span>
+              {totalAgents > 0 && !emergencyStopped && (
+                <span className="font-mono text-mono-xs tabular-nums whitespace-nowrap">
+                  {activeAgents}/{totalAgents}
+                </span>
+              )}
+            </div>
+          </div>
+        </header>
 
-      {/* Contextual Interactive Tutorial Overlay */}
+        {/* Error Toast */}
+        {error && (
+          <div className="px-6 pt-4 max-w-[1440px] w-full mx-auto">
+            <div className="rounded-[6px] border border-light-danger dark:border-dark-danger bg-light-danger-container dark:bg-dark-danger-container px-4 py-2.5 text-body-sm text-light-on-danger-container dark:text-dark-on-danger-container flex items-center justify-between">
+              <span>{error}</span>
+              <button onClick={clearError} className="font-label text-label-sm underline">
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Workspace Main */}
+        <main className="flex-1 p-6 flex flex-col gap-5 max-w-[1440px] w-full mx-auto">
+          {children}
+        </main>
+      </div>
+
+      {/* Contextual Tutorial Overlay */}
       <TutorialOverlay
         open={showGuide}
         pathname={pathname}
         onClose={() => setShowGuide(false)}
         onLoadSample={loadSampleData}
-        hasAgents={totalCount > 0}
+        hasAgents={totalAgents > 0}
       />
     </div>
   );

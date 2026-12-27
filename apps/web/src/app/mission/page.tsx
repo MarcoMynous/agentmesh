@@ -22,7 +22,6 @@ export default function MissionPage() {
 
   const agents = snapshot?.agents ?? [];
 
-  // Smooth step-by-step live reveal animation when a mission runs
   useEffect(() => {
     if (!lastMission) {
       setRevealedSteps(0);
@@ -47,9 +46,7 @@ export default function MissionPage() {
     setRevealedSteps(0);
     setAnimating(true);
     const res = await runMission();
-    if (!res) {
-      setAnimating(false);
-    }
+    if (!res) setAnimating(false);
   }
 
   const builderName =
@@ -69,88 +66,90 @@ export default function MissionPage() {
 
   const stage1Done = revealedSteps >= 2;
   const stage2Done = revealedSteps >= 5;
-  const stage3Done = Boolean(lastMission?.success && revealedSteps >= (lastMission?.steps.length ?? 7));
+  const stage3Done = Boolean(
+    lastMission?.success && revealedSteps >= (lastMission?.steps.length ?? 7)
+  );
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-3.5">
-      {/* Top Banner */}
-      <div className="shrink-0 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-white">
-              3-Agent Security Audit Mission
+    <div className="flex flex-col gap-5">
+      {/* Header */}
+      <section className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1 max-w-2xl">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+              Tasks &amp; 3-Agent Mission
             </h1>
             {animating ? (
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full border bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-300">
-                <Loader2 className="w-3 h-3 animate-spin" /> EXECUTING ({progressPct}%)
+              <span className="inline-flex items-center gap-1.5 font-mono text-mono-xs px-2 py-0.5 rounded-[4px] bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container">
+                <Loader2 className="w-3 h-3 animate-spin" /> Executing {progressPct}%
               </span>
             ) : lastMission ? (
               <span
-                className={`text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full border ${
+                className={`font-mono text-mono-xs px-2 py-0.5 rounded-[4px] ${
                   lastMission.success
-                    ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
-                    : "bg-red-500/15 border-red-500/40 text-red-600 dark:text-red-400"
+                    ? "bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container"
+                    : "bg-light-danger-container dark:bg-dark-danger-container text-light-on-danger-container dark:text-dark-on-danger-container"
                 }`}
               >
-                {lastMission.success ? `VERIFIED COMPLETE · ${lastMission.durationMs}ms` : "HALTED"}
+                {lastMission.success ? `Verified · ${lastMission.durationMs}ms` : "Halted"}
               </span>
             ) : null}
           </div>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-            Autonomous discovery → Just-in-Time lease → real code patch → independent 4/4 verification.
+          <p className="font-body text-body-md text-light-on-neutral-container dark:text-dark-on-surface-muted">
+            Autonomous partner discovery, Just-in-Time permission lease issuance, real code patching,
+            and independent 4/4 automated verification.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          {agents.length === 0 ? (
-            <button
-              onClick={loadSampleData}
-              disabled={busy}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white"
-            >
-              <Database className="w-4 h-4" /> Load 10-Agent Sample Data First
-            </button>
-          ) : (
-            <button
-              onClick={handleRunMission}
-              disabled={busy || animating}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all disabled:opacity-50"
-            >
-              {animating || busy ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Play className="w-4 h-4 fill-current" />
-              )}
-              {animating ? "Running Pipeline..." : "Run 3-Agent Audit"}
-            </button>
-          )}
-        </div>
-      </div>
+        {agents.length === 0 ? (
+          <button
+            type="button"
+            onClick={loadSampleData}
+            disabled={busy}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90"
+          >
+            <Database className="w-4 h-4" /> Load 10-Agent Sample Data
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleRunMission}
+            disabled={busy || animating}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90 disabled:opacity-50"
+          >
+            {animating || busy ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Play className="w-4 h-4 fill-current" />
+            )}
+            <span>{animating ? "Running audit..." : "Run 3-agent audit"}</span>
+          </button>
+        )}
+      </section>
 
-      {/* Animated Progress Bar */}
       {animating && (
-        <div className="shrink-0 h-1.5 w-full rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+        <div className="h-1.5 w-full rounded-full bg-light-surface-secondary dark:bg-dark-surface-elevated overflow-hidden">
           <div
-            className="h-full bg-emerald-500 transition-all duration-300"
+            className="h-full bg-light-primary dark:bg-dark-primary transition-all duration-300"
             style={{ width: `${Math.max(12, progressPct)}%` }}
           />
         </div>
       )}
 
-      {/* 3-Stage Pipeline Cards */}
-      <div className="shrink-0 grid grid-cols-1 md:grid-cols-3 gap-3">
+      {/* 3-Stage Pipeline Strip */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[
           {
-            stage: "1 · Scout & Discover",
+            stage: "Stage 1 · Scout & Discover",
             agent: "Scout-Alpha",
             desc: lastMission
-              ? `Found ${lastMission.issuesFound.length} flaws & selected ${builderName}.`
-              : "Scans 3 synthetic files and discovers the top-trust partner.",
+              ? `Found ${lastMission.issuesFound.length} defects & autonomously selected ${builderName}.`
+              : "Scans 3 synthetic files and selects the top-trust partner.",
             active: animating && revealedSteps < 2,
             done: stage1Done,
           },
           {
-            stage: "2 · JIT Lease & Patch",
+            stage: "Stage 2 · JIT Lease & Patch",
             agent: builderName,
             desc: lastMission?.lease
               ? `Patched 3 files under lease ${lastMission.lease.id} (${lastMission.lease.status}).`
@@ -159,83 +158,87 @@ export default function MissionPage() {
             done: stage2Done,
           },
           {
-            stage: "3 · Independent Verify",
+            stage: "Stage 3 · Independent Verify",
             agent: verifierName,
             desc: lastMission?.receipt
               ? `4/4 automated checks passed. Receipt ${lastMission.receipt.id} co-signed.`
-              : "Independently runs assertions before co-signing receipt.",
+              : "Runs objective assertions before co-signing receipt.",
             active: animating && revealedSteps >= 5 && !stage3Done,
             done: stage3Done,
           },
         ].map((card, i) => (
-          <div
+          <article
             key={i}
-            className={`rounded-xl border px-4 py-3 bg-white dark:bg-surface transition-all ${
+            className={`rounded-[8px] border p-4 bg-light-surface dark:bg-dark-surface transition-colors ${
               card.active
-                ? "border-amber-500 ring-1 ring-amber-500/40"
+                ? "border-light-primary dark:border-dark-primary"
                 : card.done
-                  ? "border-emerald-500/50"
-                  : "border-zinc-200 dark:border-zinc-800"
+                  ? "border-light-success dark:border-dark-success"
+                  : "border-light-border dark:border-dark-border"
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-mono uppercase text-zinc-500">{card.stage}</span>
+              <span className="font-mono text-mono-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                {card.stage}
+              </span>
               {card.active ? (
-                <Loader2 className="w-4 h-4 text-amber-500 animate-spin" />
+                <Loader2 className="w-4 h-4 text-light-primary dark:text-dark-primary animate-spin" />
               ) : card.done ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                <CheckCircle2 className="w-4 h-4 text-light-success dark:text-dark-success" />
               ) : (
-                <Clock className="w-4 h-4 text-zinc-400" />
+                <Clock className="w-4 h-4 text-light-on-surface-muted dark:text-dark-on-surface-muted" />
               )}
             </div>
-            <h3 className="text-sm font-bold mt-1 text-zinc-900 dark:text-white">{card.agent}</h3>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">{card.desc}</p>
-          </div>
+            <h3 className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface mt-1.5">
+              {card.agent}
+            </h3>
+            <p className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted mt-1">
+              {card.desc}
+            </p>
+          </article>
         ))}
-      </div>
+      </section>
 
-      {/* Main Contained Scrollable 2-Column Workspace */}
       {!lastMission ? (
-        <div className="flex-1 min-h-[220px] rounded-xl border border-dashed border-zinc-300 dark:border-zinc-800 flex items-center justify-center p-8 text-center">
-          <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-md">
-            {agents.length === 0
-              ? 'Load the 10-agent sample dataset from the top bar ("Try Sample Data"), then run the live 3-agent security audit.'
-              : 'Click "Run 3-Agent Audit" above to watch Scout, Builder, and Verifier collaborate step by step.'}
+        <div className="rounded-[8px] border border-dashed border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-10 text-center">
+          <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+            Click <strong>Run 3-agent audit</strong> above to execute the live cryptographic
+            collaboration pipeline.
           </p>
         </div>
       ) : (
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Left Box: Contained Scroll for Discovery + Lease + Verifier Checks */}
-          <div className="lg:col-span-5 min-h-[300px] lg:min-h-0 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface flex flex-col overflow-hidden">
-            <div className="shrink-0 px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-900 dark:text-white">
-              Discovery Breakdown, Lease &amp; Verifier Checks
-            </div>
-            <div className="flex-1 min-h-0 overflow-y-auto custom-scroll p-3.5 space-y-3.5">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {/* Left Panel: Contained Scrollable Discovery + Lease + Verifier Checks */}
+          <div className="lg:col-span-5 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-[8px] flex flex-col max-h-[540px] overflow-hidden">
+            <header className="shrink-0 px-4 py-3 border-b border-light-border dark:border-dark-border">
+              <h2 className="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface">
+                Autonomous discovery &amp; verification
+              </h2>
+            </header>
+            <div className="flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
               {lastMission.builderDiscovery && (
                 <div className="space-y-2">
-                  <p className="text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-lg p-2.5">
+                  <p className="font-body text-body-sm rounded-[6px] p-3 bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container">
                     {lastMission.builderDiscovery.reason}
                   </p>
                   <div className="space-y-1.5">
                     {lastMission.builderDiscovery.candidates.map((c) => (
                       <div
                         key={c.agentId}
-                        className="flex items-center justify-between text-xs px-2.5 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800"
+                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-[6px] bg-light-canvas dark:bg-dark-canvas border border-light-border dark:border-dark-border"
                       >
-                        <div className="min-w-0 pr-2">
-                          <span className="font-semibold text-zinc-900 dark:text-white">
+                        <div className="min-w-0">
+                          <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
                             {c.agentName}
                           </span>
                           {!c.eligible && c.rejectionReason && (
-                            <p className="text-[10px] text-zinc-500 truncate">{c.rejectionReason}</p>
+                            <p className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">
+                              {c.rejectionReason}
+                            </p>
                           )}
                         </div>
-                        <span
-                          className={`font-mono text-[11px] font-bold shrink-0 ${
-                            c.eligible ? "text-emerald-600 dark:text-emerald-400" : "text-zinc-400"
-                          }`}
-                        >
-                          {c.eligible ? `Score ${c.compositeScore}` : "SKIPPED"}
+                        <span className="font-mono text-mono-xs shrink-0 tabular-nums">
+                          {c.eligible ? `Score ${c.compositeScore}` : "Skipped"}
                         </span>
                       </div>
                     ))}
@@ -244,16 +247,16 @@ export default function MissionPage() {
               )}
 
               {lastMission.lease && (
-                <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-3 space-y-1">
+                <div className="rounded-[6px] border border-light-warning/40 dark:border-dark-warning/40 bg-light-warning-container dark:bg-dark-warning-container p-3 space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+                    <span className="font-label text-label-sm text-light-on-warning-container dark:text-dark-on-warning-container flex items-center gap-1.5">
                       <KeyRound className="w-3.5 h-3.5" /> JIT Permission Lease
                     </span>
-                    <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                    <span className="font-mono text-mono-xs uppercase text-light-on-warning-container dark:text-dark-on-warning-container">
                       {lastMission.lease.status}
                     </span>
                   </div>
-                  <p className="text-[11px] font-mono text-zinc-700 dark:text-zinc-300">
+                  <p className="font-mono text-mono-xs text-light-on-warning-container dark:text-dark-on-warning-container">
                     {lastMission.lease.id} · [{lastMission.lease.scopes.join(", ")}]
                   </p>
                 </div>
@@ -261,26 +264,28 @@ export default function MissionPage() {
 
               {lastMission.checks.length > 0 && stage3Done && (
                 <div className="space-y-2">
-                  <h3 className="text-xs font-semibold text-zinc-900 dark:text-white flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                    Verifier Checks ({lastMission.checks.filter((c) => c.passed).length}/
+                  <h3 className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-light-success dark:text-dark-success" />
+                    Verifier checks ({lastMission.checks.filter((c) => c.passed).length}/
                     {lastMission.checks.length})
                   </h3>
                   {lastMission.checks.map((chk) => (
                     <div
                       key={chk.id}
-                      className="flex items-start gap-2 text-xs p-2 rounded-lg bg-zinc-50 dark:bg-zinc-900/70"
+                      className="flex items-start gap-2 p-2.5 rounded-[6px] bg-light-canvas dark:bg-dark-canvas border border-light-border dark:border-dark-border"
                     >
                       {chk.passed ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-light-success dark:text-dark-success shrink-0 mt-0.5" />
                       ) : (
-                        <XCircle className="w-3.5 h-3.5 text-red-500 shrink-0 mt-0.5" />
+                        <XCircle className="w-4 h-4 text-light-danger dark:text-dark-danger shrink-0 mt-0.5" />
                       )}
                       <div>
-                        <p className="font-semibold text-zinc-900 dark:text-white">
+                        <p className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
                           {chk.id} · {chk.name}
                         </p>
-                        <p className="text-[11px] text-zinc-500">{chk.detail}</p>
+                        <p className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                          {chk.detail}
+                        </p>
                       </div>
                     </div>
                   ))}
@@ -289,60 +294,64 @@ export default function MissionPage() {
             </div>
           </div>
 
-          {/* Right Box: Contained Scroll for Live Trace + Real Code Diffs */}
-          <div className="lg:col-span-7 min-h-[300px] lg:min-h-0 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface flex flex-col overflow-hidden">
-            <div className="shrink-0 px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-zinc-900 dark:text-white">
-              <span>Live Signed Trace &amp; Code Patches</span>
-              <span className="font-mono text-[11px] text-zinc-500">
+          {/* Right Panel: Contained Scrollable Trace + Real Code Diffs */}
+          <div className="lg:col-span-7 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-[8px] flex flex-col max-h-[540px] overflow-hidden">
+            <header className="shrink-0 px-4 py-3 border-b border-light-border dark:border-dark-border flex items-center justify-between">
+              <h2 className="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface">
+                Signed collaboration trace &amp; code diffs
+              </h2>
+              <span className="font-mono text-mono-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
                 {visibleSteps.length}/{lastMission.steps.length} steps
               </span>
-            </div>
-            <div className="flex-1 min-h-0 overflow-y-auto custom-scroll p-3.5 space-y-4">
+            </header>
+            <div className="flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
               <div className="space-y-2">
                 {visibleSteps.map((s) => (
                   <div
                     key={s.step}
-                    className="flex items-start gap-2.5 p-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/70 dark:border-zinc-800/70 text-xs"
+                    className="flex items-start gap-3 p-3 rounded-[6px] bg-light-canvas dark:bg-dark-canvas border border-light-border dark:border-dark-border"
                   >
-                    <span className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-mono font-bold flex items-center justify-center shrink-0">
+                    <span className="w-5 h-5 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-mono text-mono-xs flex items-center justify-center shrink-0">
                       {s.step}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className="font-semibold text-zinc-900 dark:text-white">
+                        <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
                           {s.agentName} <ArrowRight className="w-3 h-3 inline mx-0.5" /> {s.title}
                         </span>
                         {s.signaturePreview && (
-                          <span className="text-[10px] font-mono text-zinc-500">
+                          <span className="font-mono text-mono-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
                             sig:{s.signaturePreview}
                           </span>
                         )}
                       </div>
-                      <p className="text-zinc-600 dark:text-zinc-400 mt-0.5">{s.detail}</p>
+                      <p className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted mt-0.5">
+                        {s.detail}
+                      </p>
                     </div>
                   </div>
                 ))}
               </div>
 
               {lastMission.diffs.length > 0 && stage2Done && (
-                <div className="space-y-2.5 pt-2 border-t border-zinc-200 dark:border-zinc-800">
-                  <h3 className="text-xs font-semibold text-zinc-900 dark:text-white flex items-center gap-1.5">
-                    <FileCode2 className="w-4 h-4 text-emerald-500" />
-                    Real Code Diffs (Before → After)
+                <div className="space-y-3 pt-3 border-t border-light-border dark:border-dark-border">
+                  <h3 className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface flex items-center gap-1.5">
+                    <FileCode2 className="w-4 h-4 text-light-primary dark:text-dark-primary" />
+                    Code patches applied (Before → After)
                   </h3>
                   {lastMission.diffs.map((d) => (
                     <div
                       key={d.path}
-                      className="rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden"
+                      className="rounded-[6px] border border-light-border dark:border-dark-border overflow-hidden"
                     >
-                      <div className="px-3 py-1 text-[11px] font-mono bg-zinc-100 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-b border-zinc-200 dark:border-zinc-800">
+                      <div className="px-3 py-1.5 font-mono text-mono-xs bg-light-surface-secondary dark:bg-dark-surface-elevated border-b border-light-border dark:border-dark-border">
                         {d.path}
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200 dark:divide-zinc-800 text-[10px] font-mono">
-                        <pre className="p-2.5 bg-red-500/5 text-red-700 dark:text-red-300 overflow-x-auto whitespace-pre-wrap">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-light-border dark:divide-dark-border font-mono text-mono-xs">
+                        <pre className="p-3 bg-light-danger-container/50 dark:bg-dark-danger-container/40 text-light-on-danger-container dark:text-dark-on-danger-container overflow-x-auto whitespace-pre-wrap">
                           {d.before}
                         </pre>
-                        <pre className="p-2.5 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300 overflow-x-auto whitespace-pre-wrap">
+                        <pre className="p-3 bg-light-success-container/50 dark:bg-dark-success-container/40 text-light-on-success-container dark:text-dark-on-success-container overflow-x-auto whitespace-pre-wrap">
                           {d.after}
                         </pre>
                       </div>
@@ -352,7 +361,7 @@ export default function MissionPage() {
               )}
             </div>
           </div>
-        </div>
+        </section>
       )}
     </div>
   );
