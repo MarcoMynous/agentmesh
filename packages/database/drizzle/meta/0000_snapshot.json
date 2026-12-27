@@ -1,5 +1,5 @@
 {
-  "id": "4da031cc-30a9-4b4e-a3ce-15a250380de1",
+  "id": "f7566b1c-1311-4e60-8d75-d8daa837db0d",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -236,27 +236,6 @@
         }
       },
       "indexes": {
-        "agents_session_id_unique": {
-          "name": "agents_session_id_unique",
-          "columns": [
-            {
-              "expression": "session_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "agents_session_handle_unique": {
           "name": "agents_session_handle_unique",
           "columns": [
@@ -310,7 +289,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "agents_session_id_unique": {
+          "name": "agents_session_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "session_id",
+            "id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -1723,27 +1711,6 @@
         }
       },
       "indexes": {
-        "receipts_session_id_unique": {
-          "name": "receipts_session_id_unique",
-          "columns": [
-            {
-              "expression": "session_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "receipts_no_duplicate_credit_unique": {
           "name": "receipts_no_duplicate_credit_unique",
           "columns": [
@@ -1839,7 +1806,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "receipts_session_id_unique": {
+          "name": "receipts_session_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "session_id",
+            "id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -2313,27 +2289,6 @@
         }
       },
       "indexes": {
-        "tasks_session_id_unique": {
-          "name": "tasks_session_id_unique",
-          "columns": [
-            {
-              "expression": "session_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "tasks_session_idx": {
           "name": "tasks_session_idx",
           "columns": [
@@ -2366,7 +2321,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "tasks_session_id_unique": {
+          "name": "tasks_session_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "session_id",
+            "id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -2666,27 +2630,6 @@
         }
       },
       "indexes": {
-        "workspaces_session_id_unique": {
-          "name": "workspaces_session_id_unique",
-          "columns": [
-            {
-              "expression": "session_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "workspaces_session_idx": {
           "name": "workspaces_session_idx",
           "columns": [
@@ -2734,7 +2677,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "workspaces_session_id_unique": {
+          "name": "workspaces_session_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "session_id",
+            "id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

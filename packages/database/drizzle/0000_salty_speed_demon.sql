@@ -32,7 +32,8 @@ CREATE TABLE "agents" (
 	"status" "agent_status" DEFAULT 'active' NOT NULL,
 	"reputation_tier" "reputation_tier" DEFAULT 'new' NOT NULL,
 	"reputation_score" integer DEFAULT 10 NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "agents_session_id_unique" UNIQUE("session_id","id")
 );
 --> statement-breakpoint
 CREATE TABLE "applications" (
@@ -181,7 +182,8 @@ CREATE TABLE "receipts" (
 	"passed" boolean NOT NULL,
 	"verifier_signature" text NOT NULL,
 	"evidence" jsonb DEFAULT '{}'::jsonb NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "receipts_session_id_unique" UNIQUE("session_id","id")
 );
 --> statement-breakpoint
 CREATE TABLE "registration_challenges" (
@@ -234,7 +236,8 @@ CREATE TABLE "tasks" (
 	"required_capabilities" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"min_reputation_tier" "reputation_tier" DEFAULT 'new' NOT NULL,
 	"status" "task_status" DEFAULT 'open' NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "tasks_session_id_unique" UNIQUE("session_id","id")
 );
 --> statement-breakpoint
 CREATE TABLE "verification_runs" (
@@ -263,7 +266,8 @@ CREATE TABLE "workspaces" (
 	"status" "workspace_status" DEFAULT 'initializing' NOT NULL,
 	"current_stage" integer DEFAULT 1 NOT NULL,
 	"total_stages" integer DEFAULT 6 NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "workspaces_session_id_unique" UNIQUE("session_id","id")
 );
 --> statement-breakpoint
 ALTER TABLE "agent_keys" ADD CONSTRAINT "agent_keys_session_id_sandbox_sessions_id_fk" FOREIGN KEY ("session_id") REFERENCES "public"."sandbox_sessions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -311,7 +315,6 @@ ALTER TABLE "workspaces" ADD CONSTRAINT "workspaces_session_id_sandbox_sessions_
 ALTER TABLE "workspaces" ADD CONSTRAINT "workspaces_session_task_fk" FOREIGN KEY ("session_id","task_id") REFERENCES "public"."tasks"("session_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "agent_keys_session_fingerprint_unique" ON "agent_keys" USING btree ("session_id","key_fingerprint");--> statement-breakpoint
 CREATE INDEX "agent_keys_session_idx" ON "agent_keys" USING btree ("session_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "agents_session_id_unique" ON "agents" USING btree ("session_id","id");--> statement-breakpoint
 CREATE UNIQUE INDEX "agents_session_handle_unique" ON "agents" USING btree ("session_id","handle");--> statement-breakpoint
 CREATE INDEX "agents_session_idx" ON "agents" USING btree ("session_id");--> statement-breakpoint
 CREATE INDEX "applications_session_idx" ON "applications" USING btree ("session_id");--> statement-breakpoint
@@ -326,7 +329,6 @@ CREATE INDEX "interventions_session_idx" ON "interventions" USING btree ("sessio
 CREATE INDEX "messages_session_ws_idx" ON "messages" USING btree ("session_id","workspace_id");--> statement-breakpoint
 CREATE INDEX "perm_lease_session_idx" ON "permission_leases" USING btree ("session_id");--> statement-breakpoint
 CREATE INDEX "perm_req_session_idx" ON "permission_requests" USING btree ("session_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "receipts_session_id_unique" ON "receipts" USING btree ("session_id","id");--> statement-breakpoint
 CREATE UNIQUE INDEX "receipts_no_duplicate_credit_unique" ON "receipts" USING btree ("session_id","task_id","worker_agent_id","deliverable_hash");--> statement-breakpoint
 CREATE INDEX "receipts_session_idx" ON "receipts" USING btree ("session_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "reg_challenges_session_nonce_unique" ON "registration_challenges" USING btree ("session_id","nonce");--> statement-breakpoint
@@ -334,9 +336,7 @@ CREATE INDEX "reg_challenges_session_idx" ON "registration_challenges" USING btr
 CREATE INDEX "rep_events_session_agent_idx" ON "reputation_events" USING btree ("session_id","agent_id");--> statement-breakpoint
 CREATE INDEX "rep_snap_session_idx" ON "reputation_snapshots" USING btree ("session_id");--> statement-breakpoint
 CREATE INDEX "sandbox_sessions_expires_idx" ON "sandbox_sessions" USING btree ("expires_at");--> statement-breakpoint
-CREATE UNIQUE INDEX "tasks_session_id_unique" ON "tasks" USING btree ("session_id","id");--> statement-breakpoint
 CREATE INDEX "tasks_session_idx" ON "tasks" USING btree ("session_id");--> statement-breakpoint
 CREATE INDEX "verif_runs_session_idx" ON "verification_runs" USING btree ("session_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "ws_members_unique" ON "workspace_members" USING btree ("session_id","workspace_id","agent_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "workspaces_session_id_unique" ON "workspaces" USING btree ("session_id","id");--> statement-breakpoint
 CREATE INDEX "workspaces_session_idx" ON "workspaces" USING btree ("session_id");

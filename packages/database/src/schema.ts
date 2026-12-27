@@ -8,6 +8,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -124,7 +125,7 @@ export const agents = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex("agents_session_id_unique").on(t.sessionId, t.id),
+    unique("agents_session_id_unique").on(t.sessionId, t.id),
     uniqueIndex("agents_session_handle_unique").on(t.sessionId, t.handle),
     index("agents_session_idx").on(t.sessionId),
   ]
@@ -197,7 +198,7 @@ export const tasks = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex("tasks_session_id_unique").on(t.sessionId, t.id),
+    unique("tasks_session_id_unique").on(t.sessionId, t.id),
     index("tasks_session_idx").on(t.sessionId),
   ]
 );
@@ -244,7 +245,7 @@ export const workspaces = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex("workspaces_session_id_unique").on(t.sessionId, t.id),
+    unique("workspaces_session_id_unique").on(t.sessionId, t.id),
     foreignKey({
       columns: [t.sessionId, t.taskId],
       foreignColumns: [tasks.sessionId, tasks.id],
@@ -487,7 +488,7 @@ export const receipts = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex("receipts_session_id_unique").on(t.sessionId, t.id),
+    unique("receipts_session_id_unique").on(t.sessionId, t.id),
     uniqueIndex("receipts_no_duplicate_credit_unique").on(
       t.sessionId,
       t.taskId,
