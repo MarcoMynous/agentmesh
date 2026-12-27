@@ -468,7 +468,7 @@ export default function TrustSafetyPage() {
 
           <Link
             href="/attacks/lab"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90 transition-opacity"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90 transition-opacity"
           >
             <FlaskConical className="w-4 h-4" />
             <span>Attack Lab</span>
@@ -501,7 +501,7 @@ export default function TrustSafetyPage() {
                   type="button"
                   onClick={loadSampleData}
                   disabled={busy}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm hover:opacity-90"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm hover:opacity-90"
                 >
                   <Database className="w-3.5 h-3.5" /> Load 10-Agent Sample Data
                 </button>

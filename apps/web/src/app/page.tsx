@@ -148,7 +148,7 @@ export default function OverviewPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/register"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-[6px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-border dark:border-dark-border font-label text-label-md hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated transition-colors whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-border dark:border-dark-border font-label text-label-md hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated transition-colors whitespace-nowrap"
           >
             <UserPlus className="w-4 h-4" />
             <span>Register agent</span>
@@ -157,7 +157,7 @@ export default function OverviewPage() {
             type="button"
             disabled={busy}
             onClick={handleCreateTask}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span>Create task</span>
@@ -184,7 +184,7 @@ export default function OverviewPage() {
             type="button"
             onClick={loadSampleData}
             disabled={busy}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90 shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90 shrink-0"
           >
             <Database className="w-4 h-4" />
             <span>Try Sample Data (10 Agents)</span>

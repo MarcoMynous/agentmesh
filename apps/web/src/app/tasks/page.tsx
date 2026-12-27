@@ -112,7 +112,7 @@ export default function TasksPage() {
             type="button"
             onClick={() => void refresh()}
             disabled={loading || launching}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-DEFAULT border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
@@ -123,7 +123,7 @@ export default function TasksPage() {
               type="button"
               onClick={() => void seedNetwork()}
               disabled={launching}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-DEFAULT border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated transition-colors"
             >
               <Users className="w-3.5 h-3.5" />
               Seed 10 Agents
@@ -134,7 +134,7 @@ export default function TasksPage() {
             type="button"
             onClick={() => void handleLaunch()}
             disabled={launching}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-90 disabled:opacity-50 transition-opacity"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-90 disabled:opacity-50 transition-opacity"
           >
             <Play className="w-3.5 h-3.5" />
             {launching ? "Running Mission..." : "Launch 3-Agent Mission"}
@@ -176,7 +176,7 @@ export default function TasksPage() {
             type="button"
             onClick={() => void handleLaunch({ injectBadPatch: true })}
             disabled={launching}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-DEFAULT border border-light-danger/40 dark:border-dark-danger/40 bg-light-danger-container/60 dark:bg-dark-danger-container/40 text-light-on-danger-container dark:text-dark-on-danger-container text-label-sm hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-light-danger/40 dark:border-dark-danger/40 bg-light-danger-container/60 dark:bg-dark-danger-container/40 text-light-on-danger-container dark:text-dark-on-danger-container text-label-sm hover:opacity-90 disabled:opacity-50"
           >
             <ShieldAlert className="w-3.5 h-3.5" />
             Test Bad-Patch Rejection
@@ -185,7 +185,7 @@ export default function TasksPage() {
             type="button"
             onClick={() => void handleLaunch({ simulateInterruption: true })}
             disabled={launching}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-DEFAULT border border-light-warning/40 dark:border-dark-warning/40 bg-light-warning-container/60 dark:bg-dark-warning-container/40 text-light-on-warning-container dark:text-dark-on-warning-container text-label-sm hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-light-warning/40 dark:border-dark-warning/40 bg-light-warning-container/60 dark:bg-dark-warning-container/40 text-light-on-warning-container dark:text-dark-on-warning-container text-label-sm hover:opacity-90 disabled:opacity-50"
           >
             <StopCircle className="w-3.5 h-3.5" />
             Test Interruption
@@ -258,7 +258,7 @@ export default function TasksPage() {
               type="button"
               onClick={() => void handleLaunch()}
               disabled={launching}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium"
             >
               <Play className="w-3.5 h-3.5" />
               Launch First Real Mission
@@ -309,14 +309,14 @@ export default function TasksPage() {
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <Link
                     href={`/tasks/${task.id}`}
-                    className="px-3 py-1.5 rounded-DEFAULT border border-light-border dark:border-dark-border text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated"
+                    className="px-3.5 py-1.5 rounded-full border border-light-border dark:border-dark-border text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated"
                   >
                     Inspect Discovery & Task
                   </Link>
                   {linkedWs && (
                     <Link
                       href={`/workspaces/${linkedWs.id}`}
-                      className="px-3 py-1.5 rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-sm font-medium"
+                      className="px-3.5 py-1.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-sm font-medium"
                     >
                       Open Workspace →
                     </Link>

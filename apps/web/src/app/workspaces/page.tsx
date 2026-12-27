@@ -89,7 +89,7 @@ export default function WorkspacesPage() {
             type="button"
             onClick={() => void refresh()}
             disabled={loading || launching}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-DEFAULT border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-label-sm"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-label-sm"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
@@ -98,7 +98,7 @@ export default function WorkspacesPage() {
             type="button"
             onClick={() => void handleNewWorkspace()}
             disabled={launching}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-sm font-medium"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-sm font-medium"
           >
             <Play className="w-3.5 h-3.5" />
             {launching ? "Launching…" : "New Collaboration"}
@@ -228,13 +228,13 @@ export default function WorkspacesPage() {
                   <div className="flex items-center gap-2">
                     <Link
                       href={`/tasks/${ws.taskId}`}
-                      className="px-2.5 py-1.5 rounded-DEFAULT border border-light-border dark:border-dark-border text-label-sm"
+                      className="px-3 py-1.5 rounded-full border border-light-border dark:border-dark-border text-label-sm"
                     >
                       Task
                     </Link>
                     <Link
                       href={`/workspaces/${ws.id}`}
-                      className="px-3 py-1.5 rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-sm font-medium"
+                      className="px-3.5 py-1.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-sm font-medium"
                     >
                       Open Workspace →
                     </Link>

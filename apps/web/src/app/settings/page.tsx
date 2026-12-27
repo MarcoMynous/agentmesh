@@ -283,7 +283,7 @@ export default function SettingsPage() {
           <button
             type="button"
             onClick={handleSave}
-            className="px-4 py-2 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm hover:opacity-90"
+            className="px-4 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm hover:opacity-90"
           >
             Save configuration
           </button>

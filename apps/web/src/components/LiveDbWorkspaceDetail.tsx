@@ -204,7 +204,7 @@ export function LiveDbWorkspaceDetail({ workspaceId }: { workspaceId: string }) 
           {task && (
             <Link
               href={`/tasks/${task.id}`}
-              className="px-3 py-2 rounded-DEFAULT border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-label-sm"
+              className="px-3.5 py-2 rounded-full border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-label-sm"
             >
               View Discovery & Task
             </Link>
@@ -212,7 +212,7 @@ export function LiveDbWorkspaceDetail({ workspaceId }: { workspaceId: string }) 
           <button
             type="button"
             onClick={() => void load()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-DEFAULT border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-label-sm"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-label-sm"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Refresh
@@ -222,7 +222,7 @@ export function LiveDbWorkspaceDetail({ workspaceId }: { workspaceId: string }) 
               type="button"
               onClick={() => void handleStop()}
               disabled={cancelling}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-DEFAULT bg-light-danger dark:bg-dark-danger text-light-on-danger dark:text-dark-on-danger text-label-sm font-medium"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-danger dark:bg-dark-danger text-light-on-danger dark:text-dark-on-danger text-label-sm font-medium"
             >
               <StopCircle className="w-3.5 h-3.5" />
               {cancelling ? "Stopping…" : "Emergency Stop"}

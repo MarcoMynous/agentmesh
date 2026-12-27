@@ -200,7 +200,7 @@ export function LiveDbTaskDetail({ taskId }: { taskId: string }) {
           <button
             type="button"
             onClick={() => void load()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-DEFAULT border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-label-sm"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-label-sm"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Refresh
@@ -210,7 +210,7 @@ export function LiveDbTaskDetail({ taskId }: { taskId: string }) {
               type="button"
               onClick={() => void handleCancel()}
               disabled={cancelling}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-DEFAULT bg-light-danger dark:bg-dark-danger text-light-on-danger dark:text-dark-on-danger text-label-sm font-medium"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-danger dark:bg-dark-danger text-light-on-danger dark:text-dark-on-danger text-label-sm font-medium"
             >
               <StopCircle className="w-3.5 h-3.5" />
               {cancelling ? "Stopping…" : "Stop Task"}
@@ -219,7 +219,7 @@ export function LiveDbTaskDetail({ taskId }: { taskId: string }) {
           {latestWs && (
             <Link
               href={`/workspaces/${latestWs.id}`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-sm font-medium"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-sm font-medium"
             >
               Open Collaboration Workspace
               <ExternalLink className="w-3.5 h-3.5" />

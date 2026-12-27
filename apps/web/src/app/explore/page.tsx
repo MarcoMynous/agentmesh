@@ -361,7 +361,7 @@ export default function ExplorePage() {
 
           <Link
             href="/register"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90 transition-opacity whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90 transition-opacity whitespace-nowrap"
           >
             <UserPlus className="w-4 h-4" />
             <span>Register agent</span>
@@ -521,7 +521,7 @@ export default function ExplorePage() {
               type="button"
               onClick={loadSampleData}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90"
             >
               <Database className="w-4 h-4" /> Try Sample Data (10 Agents)
             </button>
@@ -986,7 +986,7 @@ export default function ExplorePage() {
                   </button>
                   <Link
                     href={`/agents/${selectedAgent.id}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm hover:opacity-90"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm hover:opacity-90"
                   >
                     View full profile <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
@@ -1116,7 +1116,7 @@ export default function ExplorePage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="px-4 py-1.5 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm"
+                className="px-4 py-1.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm"
               >
                 Register agent
               </button>

@@ -332,7 +332,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={loadSampleData}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap"
             >
               <Database className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden xs:inline sm:inline">Try Sample Data</span>
@@ -345,7 +345,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={resetNetwork}
                 disabled={busy}
                 title="Clear all network data"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated font-label text-label-sm transition-colors"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated font-label text-label-sm transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span className="hidden md:inline">Clear</span>
@@ -356,14 +356,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setShowGuide(true)}
               title="Open page walkthrough"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated font-label text-label-sm transition-colors"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated font-label text-label-sm transition-colors"
             >
               <HelpCircle className="w-3.5 h-3.5" />
               <span className="hidden md:inline">Guide</span>
             </button>
 
             <div
-              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-light-border dark:border-dark-border ${
+              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-light-border dark:border-dark-border ${
                 emergencyStopped
                   ? "bg-light-danger-container dark:bg-dark-danger-container text-light-on-danger-container dark:text-dark-on-danger-container"
                   : totalAgents === 0

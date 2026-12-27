@@ -53,13 +53,13 @@ export function OverviewLiveBanner() {
       <div className="flex flex-wrap items-center gap-2 shrink-0">
         <Link
           href="/tasks"
-          className="px-3 py-2 rounded-DEFAULT border border-light-border dark:border-dark-border text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated"
+          className="px-3.5 py-2 rounded-full border border-light-border dark:border-dark-border text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated"
         >
           View DB Tasks
         </Link>
         <Link
           href="/activity"
-          className="px-3 py-2 rounded-DEFAULT border border-light-border dark:border-dark-border text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated"
+          className="px-3.5 py-2 rounded-full border border-light-border dark:border-dark-border text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated"
         >
           Audit Ledger
         </Link>
@@ -67,7 +67,7 @@ export function OverviewLiveBanner() {
           type="button"
           onClick={() => void handleLaunch()}
           disabled={launching}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-sm font-medium hover:opacity-90 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-sm font-medium hover:opacity-90 disabled:opacity-50"
         >
           <Play className="w-3.5 h-3.5" />
           {launching ? "Running Mission…" : "Launch Real 3-Agent Mission"}
