@@ -80,6 +80,6 @@ pnpm attack:all             # Run all 3 adversarial attacks
 
 ## Current Implementation Status
 
-- **Phase 0 Foundation:** Complete (monorepo, pnpm + Turborepo, Drizzle 22-table schema + migration, Zod protocol contracts, Vercel AI SDK adapter, sandbox session isolation, standalone worker service, all Phase 0 routes, and docs).
+- **Phase 0 & Phase 0.1 Foundation & Verification:** Complete — pnpm + Turborepo monorepo, 22-table Drizzle schema applied and verified live on Neon PostgreSQL 17 (`agentmesh-dev`), DB-backed session isolation tests passing, live `apps/worker` HTTP/auth/shutdown verified, `@agentmesh/core` migration plan documented in [docs/core-migration-plan.md](./docs/core-migration-plan.md).
 - **Live Hackathon Demo:** Fully operational in `apps/web` and `packages/core` using synthetic test data with zero external secrets required.
-- **Phase 1+:** DB-backed persistence and live LLM proposal execution await Phase 0 gate approval and Neon/AI credentials.
+- **Phase 1+:** DB-backed persistence and live LLM proposal execution await Phase 0.1 gate approval and your AI provider selection/key.
