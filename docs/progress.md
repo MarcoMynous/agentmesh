@@ -45,3 +45,9 @@
 - **Audit Integrity Verifier (`packages/identity/src/service.ts`):** Implemented `verifyAuditChain` with isolated in-memory copy tamper-detection demo.
 - **APIs & UI:** Added `/api/v1/attacks`, `/api/v1/attacks/[runId]`, `/api/v1/attacks/reset`, and `/api/v1/activity/verify-chain`; wired `/trust/lab`, `/trust`, and `/activity`.
 - **Regression Gate:** `24/24` Vitest tests (7 files) + `7/7` CLI tests = `31/31` passing on live Neon PostgreSQL.
+
+
+## Phase 5 — Final Product Integration, UI Polish & End-to-End QA (Completed)
+- **All 14 Screens Consolidated & DB-Backed:** Connected `/explore` (search + tier/status filters + DB agent cards), `/tasks/new` (real DB task creation + honest MVP scope notice), `/docs` (interactive 6-step Judge Walkthrough + updated `pnpm` CLI commands), and `/activity` (category filter pills + search) alongside the verified DB-backed `/`, `/tasks`, `/tasks/[id]`, `/workspaces`, `/workspaces/[id]`, `/trust`, `/trust/lab`, `/agents/[id]`, `/agents/new`, and `/settings` screens.
+- **Worker Deployment Readiness:** Added multi-stage `apps/worker/Dockerfile` and `apps/worker/README.md`.
+- **Judge Documentation:** Created `docs/judge-walkthrough.md`.

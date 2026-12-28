@@ -131,6 +131,13 @@ export default function TasksPage() {
             </button>
           )}
 
+          <Link
+            href="/tasks/new"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated transition-colors"
+          >
+            New Custom Task
+          </Link>
+
           <button
             type="button"
             onClick={() => void handleLaunch({ requireHumanApproval: true })}

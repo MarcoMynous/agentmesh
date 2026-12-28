@@ -71,6 +71,8 @@ export default function ActivityPage() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [tab, setTab] = useState<"audit" | "messages" | "receipts" | "attempts">("audit");
   const [auditEvents, setAuditEvents] = useState<AuditEventRow[]>([]);
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [protocolMessages, setProtocolMessages] = useState<ProtocolMessageRow[]>([]);
   const [receipts, setReceipts] = useState<ReceiptRow[]>([]);
   const [attempts, setAttempts] = useState<AttemptRow[]>([]);
@@ -232,40 +234,78 @@ export default function ActivityPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {tab === "audit" &&
-            (auditEvents.length === 0 ? (
-              <EmptyLedgerState label="No audit events recorded in this session yet. Launch a 3-agent mission on Tasks to generate hash-chained events." />
-            ) : (
-              auditEvents.map((ev) => (
-                <div
-                  key={ev.id}
-                  className="rounded-lg border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-4 space-y-1.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] px-2 py-0.5 rounded-xs bg-light-surface-secondary dark:bg-dark-surface-elevated">
-                        Block #{ev.blockIndex}
-                      </span>
-                      <span className="text-label-sm font-medium text-light-on-surface dark:text-dark-on-surface">
-                        {ev.action}
-                      </span>
-                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-light-established-container dark:bg-dark-established-container text-light-on-established-container dark:text-dark-on-established-container">
-                        {ev.category}
-                      </span>
+          {tab === "audit" && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter audit action or reason..."
+                  className="px-3 py-1.5 rounded-DEFAULT border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-body-sm w-full sm:w-64"
+                />
+                {["all", "identity", "reputation", "policy", "governance", "attack_lab"].map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategoryFilter(cat)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] capitalize ${
+                      categoryFilter === cat
+                        ? "bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary"
+                        : "border border-light-border dark:border-dark-border text-light-on-surface-muted"
+                    }`}
+                  >
+                    {cat.replace("_", " ")}
+                  </button>
+                ))}
+              </div>
+              {(() => {
+                const q = searchQuery.trim().toLowerCase();
+                const filteredAudit = auditEvents.filter((ev) => {
+                  if (categoryFilter !== "all" && ev.category !== categoryFilter) return false;
+                  if (!q) return true;
+                  return (
+                    ev.action.toLowerCase().includes(q) ||
+                    ev.reason.toLowerCase().includes(q) ||
+                    ev.actorId.toLowerCase().includes(q)
+                  );
+                });
+                return filteredAudit.length === 0 ? (
+                  <EmptyLedgerState label="No audit events match your current filter." />
+                ) : (
+                  filteredAudit.map((ev) => (
+                    <div
+                      key={ev.id}
+                      className="rounded-lg border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-4 space-y-1.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[11px] px-2 py-0.5 rounded-xs bg-light-surface-secondary dark:bg-dark-surface-elevated">
+                            Block #{ev.blockIndex}
+                          </span>
+                          <span className="text-label-sm font-medium text-light-on-surface dark:text-dark-on-surface">
+                            {ev.action}
+                          </span>
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-light-established-container dark:bg-dark-established-container text-light-on-established-container dark:text-dark-on-established-container">
+                            {ev.category}
+                          </span>
+                        </div>
+                        <span className="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                          {new Date(ev.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+                      <p className="text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                        {ev.reason}
+                      </p>
+                      <div className="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">
+                        hash: {ev.currHash} · prev: {ev.prevHash.slice(0, 16)}…
+                      </div>
                     </div>
-                    <span className="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      {new Date(ev.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                  <p className="text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    {ev.reason}
-                  </p>
-                  <div className="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">
-                    hash: {ev.currHash} · prev: {ev.prevHash.slice(0, 16)}…
-                  </div>
-                </div>
-              ))
-            ))}
+                  ))
+                );
+              })()}
+            </div>
+          )}
 
           {tab === "messages" &&
             (protocolMessages.length === 0 ? (
