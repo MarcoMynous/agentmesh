@@ -979,4 +979,102 @@ export class IdentityService {
       }
     }
   }
+
+  /**
+   * Verifies SHA-256 hash-chain linkage and per-block digest integrity across all audit events
+   * in the visitor's sandbox session.
+   *
+   * Note: Hash chaining provides tamper evidence against in-place edits; it does not provide
+   * absolute immutability against complete database history replacement.
+   * When `simulateTamperOnCopy` is true, mutates an isolated in-memory copy (NEVER the DB)
+   * to demonstrate tamper detection.
+   */
+  public async verifyAuditChain(
+    sessionId: string,
+    opts?: { simulateTamperOnCopy?: boolean }
+  ): Promise<{
+    valid: boolean;
+    recordsChecked: number;
+    simulatedTamperOnCopy: boolean;
+    brokenBlockIndex: number | null;
+    brokenEventId: string | null;
+    detail: string;
+    limitation: string;
+  }> {
+    const rows = await this.db
+      .select()
+      .from(auditEvents)
+      .where(eq(auditEvents.sessionId, sessionId))
+      .orderBy(auditEvents.blockIndex);
+
+    const working = rows.map((r) => ({ ...r }));
+    const simulated = Boolean(opts?.simulateTamperOnCopy) && working.length > 0;
+    if (simulated) {
+      const targetIdx = Math.floor(working.length / 2);
+      working[targetIdx] = {
+        ...working[targetIdx],
+        reason: `${working[targetIdx].reason} [ISOLATED COPY TAMPER SIMULATION]`,
+      };
+    }
+
+    let expectedPrev = "0".repeat(64);
+    for (let i = 0; i < working.length; i++) {
+      const row = working[i];
+      if (row.prevHash !== expectedPrev) {
+        return {
+          valid: false,
+          recordsChecked: working.length,
+          simulatedTamperOnCopy: simulated,
+          brokenBlockIndex: row.blockIndex,
+          brokenEventId: row.id,
+          detail: `Broken prevHash linkage at block #${row.blockIndex} (event ${row.id.slice(0, 8)}).`,
+          limitation:
+            "Hash chaining provides tamper evidence against in-place edits, not absolute immutability against full history replacement.",
+        };
+      }
+
+      const recomputed = sha256Hex(
+        canonicalJson({
+          action: row.action,
+          actorId: row.actorId,
+          blockIndex: row.blockIndex,
+          category: row.category,
+          createdAt: new Date(row.createdAt).toISOString(),
+          metadata: row.metadata ?? null,
+          prevHash: row.prevHash,
+          reason: row.reason,
+          sessionId: row.sessionId,
+        })
+      );
+
+      if (recomputed !== row.currHash) {
+        return {
+          valid: false,
+          recordsChecked: working.length,
+          simulatedTamperOnCopy: simulated,
+          brokenBlockIndex: row.blockIndex,
+          brokenEventId: row.id,
+          detail: `SHA-256 digest mismatch at block #${row.blockIndex} (event ${row.id.slice(0, 8)}) — payload tampering detected.`,
+          limitation:
+            "Hash chaining provides tamper evidence against in-place edits, not absolute immutability against full history replacement.",
+        };
+      }
+
+      expectedPrev = row.currHash;
+    }
+
+    return {
+      valid: true,
+      recordsChecked: working.length,
+      simulatedTamperOnCopy: simulated,
+      brokenBlockIndex: null,
+      brokenEventId: null,
+      detail:
+        working.length === 0
+          ? "No audit blocks recorded in this session yet."
+          : `Verified all ${working.length} audit block(s): unbroken prevHash linkage and valid SHA-256 digests.`,
+      limitation:
+        "Hash chaining provides tamper evidence against in-place edits, not absolute immutability against full history replacement.",
+    };
+  }
 }

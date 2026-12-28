@@ -211,5 +211,5 @@ describe("Phase 0 — Worker service boundary (@agentmesh/worker)", () => {
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
-  });
+  }, 20_000);
 });

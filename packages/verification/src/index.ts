@@ -353,3 +353,4 @@ export class VerificationService {
 
 export * from "./fixture.js";
 export * from "./orchestrator.js";
+export * from "./attacks.js";

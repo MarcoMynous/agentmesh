@@ -75,6 +75,16 @@ interface GovernanceOverviewPayload {
     reason: string;
     createdAt: string;
   }>;
+  attackRuns?: Array<{
+    id: string;
+    scenario: string;
+    outcome: string;
+    attackerId: string;
+    targetId: string | null;
+    reputationBefore: number;
+    reputationAfter: number;
+    createdAt: string;
+  }>;
 }
 
 export default function TrustSafetyPage() {
@@ -460,6 +470,45 @@ export default function TrustSafetyPage() {
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+      </div>
+
+      {/* Controlled Attack Lab Experiments (Clearly Separated from Ordinary Incidents) */}
+      <div className="rounded-lg border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-title-sm text-light-on-surface dark:text-dark-on-surface flex items-center gap-2">
+            <FlaskConical className="w-4 h-4 text-light-primary dark:text-dark-primary" />
+            Controlled Attack Laboratory Runs ({data?.attackRuns?.length ?? 0})
+          </h2>
+          <Link href="/trust/lab" className="text-[12px] underline">
+            Open Attack Lab →
+          </Link>
+        </div>
+        {(data?.attackRuns ?? []).length === 0 ? (
+          <p className="text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+            No controlled attack experiments executed in this session yet.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {(data?.attackRuns ?? []).slice(0, 6).map((run) => (
+              <div
+                key={run.id}
+                className="p-3 rounded-DEFAULT border border-light-border dark:border-dark-border flex flex-wrap items-center justify-between gap-2 text-[12px]"
+              >
+                <div>
+                  <span className="font-medium capitalize">
+                    {run.scenario.replace("_", " ")}
+                  </span>{" "}
+                  <span className="font-mono text-light-on-surface-muted">
+                    ({run.attackerId} · rep {run.reputationBefore} → {run.reputationAfter})
+                  </span>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium capitalize bg-light-established-container dark:bg-dark-established-container text-light-on-established-container dark:text-dark-on-established-container">
+                  Synthetic Experiment · {run.outcome.replace("_", " ")}
+                </span>
+              </div>
+            ))}
           </div>
         )}
       </div>

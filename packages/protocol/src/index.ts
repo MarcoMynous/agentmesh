@@ -70,9 +70,83 @@ export const AttackOutcomeSchema = z.enum([
   "detected",
   "recovered",
   "attack_succeeded",
+  "failed",
   "inconclusive",
+  "cancelled",
 ]);
 export type AttackOutcome = z.infer<typeof AttackOutcomeSchema>;
+
+export const AttackScenarioTypeSchema = z.enum([
+  "impersonation",
+  "fake_reviews",
+  "bad_work",
+]);
+export type AttackScenarioType = z.infer<typeof AttackScenarioTypeSchema>;
+
+export const AttackDefenseCheckSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  attempted: z.string(),
+  serviceResponse: z.string(),
+  reasonCode: z.string().optional(),
+  defended: z.boolean(),
+  isPositiveControl: z.boolean().optional(),
+  timestamp: z.string().datetime(),
+});
+export type AttackDefenseCheck = z.infer<typeof AttackDefenseCheckSchema>;
+
+export const AttackPhaseSchema = z.object({
+  phase: z.string(),
+  status: z.enum(["completed", "blocked", "detected", "failed", "recovered"]),
+  detail: z.string(),
+  timestamp: z.string().datetime(),
+});
+export type AttackPhase = z.infer<typeof AttackPhaseSchema>;
+
+export const AttackReportSchema = z.object({
+  runId: z.string().uuid(),
+  sessionId: z.string().uuid(),
+  scenario: AttackScenarioTypeSchema,
+  title: z.string(),
+  mechanismTested: z.string(),
+  outcome: AttackOutcomeSchema,
+  attackerHandle: z.string(),
+  attackerAgentId: z.string().uuid().optional(),
+  targetHandle: z.string().optional(),
+  targetAgentId: z.string().uuid().optional(),
+  startedAt: z.string().datetime(),
+  completedAt: z.string().datetime(),
+  attemptedSummary: z.string(),
+  networkResponseSummary: z.string(),
+  reputationImpact: z.object({
+    attackerBefore: z.number(),
+    attackerAfter: z.number(),
+    attackerTierBefore: z.string(),
+    attackerTierAfter: z.string(),
+    targetBefore: z.number().optional(),
+    targetAfter: z.number().optional(),
+  }),
+  permissionImpact: z.object({
+    attackerStatusAfter: z.string(),
+    leasesRevoked: z.number(),
+    summary: z.string(),
+  }),
+  phases: z.array(AttackPhaseSchema),
+  defenseChecks: z.array(AttackDefenseCheckSchema),
+  recoveryOutcome: z
+    .object({
+      attempted: z.boolean(),
+      succeeded: z.boolean(),
+      replacementAgentHandle: z.string().nullable(),
+      verificationPassed: z.boolean(),
+      receiptId: z.string().nullable(),
+      summary: z.string(),
+    })
+    .optional(),
+  evidenceReferences: z.array(z.string()),
+  limitations: z.array(z.string()),
+});
+export type AttackReport = z.infer<typeof AttackReportSchema>;
 
 export const ExecutionAttemptStatusSchema = z.enum([
   "queued",

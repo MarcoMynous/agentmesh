@@ -234,7 +234,7 @@ describe.skipIf(!dbEnabled)(
         expect(goodRun.baselineChecks.passed).toBe(false);
         expect(goodRun.verification?.ok).toBe(true);
         expect(goodRun.verification?.receiptId).toBeTruthy();
-        expect(goodRun.verification?.reputationDelta).toBe(3);
+        expect(goodRun.verification?.reputationBreakdown?.earnedTier).toBe("verified");
 
         const novaAfterGood = (
           await db
@@ -242,7 +242,9 @@ describe.skipIf(!dbEnabled)(
             .from(agents)
             .where(and(eq(agents.sessionId, sessionA.id), eq(agents.handle, "@nova")))
         )[0];
-        expect(novaAfterGood.reputationScore).toBe(Math.min(100, novaBefore.reputationScore + 3));
+        expect(novaAfterGood.reputationScore).toBe(
+          goodRun.verification?.reputationBreakdown?.score
+        );
 
         // 18. Duplicate receipt prevention (same session + task + worker + deliverableHash)
         const dupReceipt = await verification.verifyAndIssueReceipt({

@@ -90,7 +90,9 @@ export const attackOutcomeEnum = pgEnum("attack_outcome", [
   "detected",
   "recovered",
   "attack_succeeded",
+  "failed",
   "inconclusive",
+  "cancelled",
 ]);
 
 export const executionAttemptStatusEnum = pgEnum("execution_attempt_status", [

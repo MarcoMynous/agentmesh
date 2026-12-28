@@ -36,3 +36,12 @@
 - **Authorization Policy & JIT Leases (`packages/policy`):** Implemented fail-closed action classification, task/workspace-scoped JIT leases with server-clock expiry and auto-revocation, human approval/denial workflows, and 3-scope emergency stop controls with `stop_generation` fencing.
 - **Orchestrator & Verification Integration:** Wired `requireHumanApproval` pause/resume gates, `VerificationService` stop-generation fencing, and weighted reputation updates.
 - **API & Frontend:** Added 12 Phase 3 `/api/v1/*` routes and connected Trust & Safety (`/trust`), Agent Profile (`/agents/[id]`), Collaboration Workspace (`/workspaces/[id]`), Tasks (`/tasks`), Settings (`/settings`), and Activity (`/activity`) to live PostgreSQL governance state.
+
+
+## Phase 4 — Interactive Attack Laboratory (Completed)
+- **Additive Enum Migration (`0003_phase4_attack_lab.sql`):** Extended `attack_outcome` enum with `failed` and `cancelled`.
+- **Unified Attack Contracts (`packages/protocol/src/index.ts`):** Added Zod schemas for `AttackScenarioType`, `AttackDefenseCheck`, `AttackPhase`, and `AttackReport`.
+- **DB-Backed Attack Laboratory Service (`packages/verification/src/attacks.ts`):** Implemented `AttackLaboratoryService` executing Impersonation (`Shadow`, 6 probes), Fake Reviews (`Hype`, 5 adversarial probes + 1 positive control), and Bad Work + Autonomous Recovery (`Drift`, 26-vector behavioral rejection + rediscovery recovery) against real production services with isolated reset and duplicate-run locking.
+- **Audit Integrity Verifier (`packages/identity/src/service.ts`):** Implemented `verifyAuditChain` with isolated in-memory copy tamper-detection demo.
+- **APIs & UI:** Added `/api/v1/attacks`, `/api/v1/attacks/[runId]`, `/api/v1/attacks/reset`, and `/api/v1/activity/verify-chain`; wired `/trust/lab`, `/trust`, and `/activity`.
+- **Regression Gate:** `24/24` Vitest tests (7 files) + `7/7` CLI tests = `31/31` passing on live Neon PostgreSQL.

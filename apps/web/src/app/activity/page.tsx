@@ -57,6 +57,16 @@ interface AttemptRow {
   createdAt: string;
 }
 
+interface ChainVerifyResult {
+  valid: boolean;
+  recordsChecked: number;
+  simulatedTamperOnCopy: boolean;
+  brokenBlockIndex: number | null;
+  brokenEventId: string | null;
+  detail: string;
+  limitation: string;
+}
+
 export default function ActivityPage() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [tab, setTab] = useState<"audit" | "messages" | "receipts" | "attempts">("audit");
@@ -65,7 +75,27 @@ export default function ActivityPage() {
   const [receipts, setReceipts] = useState<ReceiptRow[]>([]);
   const [attempts, setAttempts] = useState<AttemptRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [verifying, setVerifying] = useState(false);
+  const [chainResult, setChainResult] = useState<ChainVerifyResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  async function verifyChain(simulateTamperOnCopy: boolean) {
+    setVerifying(true);
+    try {
+      await ensureSandboxSession();
+      const res = await fetch("/api/v1/activity/verify-chain", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ simulateTamperOnCopy }),
+      });
+      if (res.ok) {
+        setChainResult((await res.json()) as ChainVerifyResult);
+      }
+    } finally {
+      setVerifying(false);
+    }
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -115,16 +145,53 @@ export default function ActivityPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void load()}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-          Refresh Ledger
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void verifyChain(false)}
+            disabled={verifying}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-sm font-medium"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            {verifying ? "Verifying…" : "Verify Chain"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void verifyChain(true)}
+            disabled={verifying}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-light-warning/50 bg-light-warning-container/50 dark:bg-dark-warning-container/40 text-light-on-warning-container dark:text-dark-on-warning-container text-label-sm"
+          >
+            Test Tamper Detection (Copy)
+          </button>
+          <button
+            type="button"
+            onClick={() => void load()}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-elevated"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </div>
       </div>
+
+      {chainResult && (
+        <div
+          className={`rounded-lg border p-4 space-y-1 text-body-sm ${
+            chainResult.valid
+              ? "border-light-success/40 bg-light-success-container/60 dark:bg-dark-success-container/40 text-light-on-success-container dark:text-dark-on-success-container"
+              : "border-light-danger/40 bg-light-danger-container/60 dark:bg-dark-danger-container/40 text-light-on-danger-container dark:text-dark-on-danger-container"
+          }`}
+        >
+          <p className="font-semibold">
+            {chainResult.valid ? "Audit Chain Intact" : "Tamper Detected"}{" "}
+            ({chainResult.recordsChecked} block(s) checked
+            {chainResult.simulatedTamperOnCopy ? " · Isolated In-Memory Copy Only" : ""})
+          </p>
+          <p>{chainResult.detail}</p>
+          <p className="text-[12px] opacity-80">{chainResult.limitation}</p>
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="flex flex-wrap items-center gap-2 border-b border-light-border dark:border-dark-border pb-3">

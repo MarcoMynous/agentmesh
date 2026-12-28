@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   agentKeys,
   agents,
+  attackRuns,
   auditEvents,
   createDatabaseClient,
   desc,
@@ -30,6 +31,7 @@ export async function GET(req: NextRequest) {
     leases,
     sessionInterventions,
     recentAudit,
+    recentAttackRuns,
   ] = await Promise.all([
     db.select().from(sandboxSessions).where(eq(sandboxSessions.id, auth.sessionId)).limit(1),
     db.select().from(agents).where(eq(agents.sessionId, auth.sessionId)),
@@ -58,6 +60,12 @@ export async function GET(req: NextRequest) {
       .where(eq(auditEvents.sessionId, auth.sessionId))
       .orderBy(desc(auditEvents.blockIndex))
       .limit(40),
+    db
+      .select()
+      .from(attackRuns)
+      .where(eq(attackRuns.sessionId, auth.sessionId))
+      .orderBy(desc(attackRuns.createdAt))
+      .limit(20),
   ]);
 
   const verifiedKeyCount = sessionKeys.filter(
@@ -108,6 +116,7 @@ export async function GET(req: NextRequest) {
     permissionLeases: leases,
     interventions: sessionInterventions,
     auditEvents: recentAudit,
+    attackRuns: recentAttackRuns,
     policy: {
       reputationThresholds: DEFAULT_REPUTATION_POLICY,
       penaltySchedule: PENALTY_SCHEDULE,

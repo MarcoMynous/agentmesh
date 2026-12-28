@@ -27,3 +27,9 @@
 - Replaced Phase 2's flat `+3` reputation increment with the authoritative weighted formula `T = clamp(0.60Q + 0.30R + 0.10E - P, 0, 100)` in `packages/trust`.
 - Added monotonic `stop_generation` fencing on `sandbox_sessions` and pre-commit race checks in `VerificationService` so stopped executions cannot commit late receipts or reputation credit even after session resumption.
 - Verified the full Phase 3 verification gate (`tests/phase3-governance.test.ts`) live against Neon PostgreSQL (`3/3` passing in `99s`).
+
+
+## Phase 4 Attack Laboratory & Regression Updates
+- Built DB-backed `AttackLaboratoryService` reusing `IdentityService`, `TrustService`, `DiscoveryService`, and `VerificationService` with zero hardcoded defense verdicts.
+- Added `verifyAuditChain` with non-destructive in-memory copy tamper simulation.
+- Aligned `tests/phase2-collaboration.test.ts` reputation assertion to Phase 3's weighted trust formula (`T = clamp(0.60Q + 0.30R + 0.10E - P, 0, 100)`) and verified all 31 automated tests (`24/24` Vitest + `7/7` CLI) pass.
