@@ -39,3 +39,9 @@
 - Consolidated `/explore`, `/tasks/new`, `/docs`, and `/activity` filters onto the authoritative PostgreSQL `/api/v1/*` backend so all 14 routes share consistent session-scoped state.
 - Added `apps/worker/Dockerfile` and `docs/judge-walkthrough.md`.
 - Verified multi-viewport responsiveness (1440x900, 1280x800, 768x1024, 390x844, 320px) and end-to-end Journeys A–E on the live Vercel deployment.
+
+
+## Phase 6 Submission & Final Verification
+- Completed secret/credential hygiene audit (0 exposed secrets).
+- Produced final judge-facing README, one-page submission report (`docs/submission-report.md`), demo video script (`docs/demo-video-script.md`), and finalist technical guide (`docs/finalist-guide.md`).
+- Re-ran the full release verification gate and fresh-session browser QA on the final production deployment.
