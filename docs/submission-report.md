@@ -26,12 +26,12 @@ In an isolated PostgreSQL sandbox session, **Atlas** audits `fixtures/repository
 ## 5. Original Contribution — Just-in-Time (JIT) Permission Leases
 Instead of granting agents permanent write permissions, AgentMesh requires a temporary, task-and-workspace-scoped JIT lease (`write:patch` on `fixtures/repository-audit`) validated against server-clock TTL and `stop_generation` immediately before execution, and **automatically revoked** on completion, failure, or emergency stop.
 
-## 6. What Was Omitted & Honest Limitations
-- **Live LLM Credentials:** `live_ai` is implemented via Vercel AI SDK (`@agentmesh/ai`) but unconfigured in the public demo; missions run in explicitly labeled `deterministic_fixture` mode.
+## 6. Live AI Integration, What Was Omitted & Honest Limitations
+- **Live LLM Execution (`live_ai`):** Production is configured with **Google Gemini (`google/gemini-2.5-flash`)** via `@agentmesh/ai`. Both Atlas (audit findings) and Nova (remediation patch proposal) execute live Zod-validated structured proposals with up to 2 recoverable retries, preserved across human approval pauses without silent fallback to `deterministic_fixture` mode. Local/offline setups without an API key continue to work reproducibly in `deterministic_fixture` mode.
 - **Remote Worker Hosting:** `apps/worker` is container-ready (`apps/worker/Dockerfile`) and verified locally; Vercel uses a bounded `25s` serverless fallback fenced by `stop_generation`.
 - **Untrusted Execution & Threat Boundaries:** Arbitrary shell commands and `node:vm` are disabled (strictly validated declarative policy specs are evaluated behaviorally). Same-owner checks rely on `ownerOrg` labels (not legal corporate verification), and SHA-256 hash chaining provides tamper evidence rather than absolute immutability against full DB replacement.
 
 ## 7. AI-Use Log Summary
 - **Assisted With:** Monorepo scaffolding, Drizzle schema & migrations, TypeScript domain services, Stitch UI conversion, and automated Vitest suites.
-- **Mistakes Caught & Fixed:** Replaced Phase 2's superficial string-matching fixture checks with the 26-vector behavioral harness; fixed Drizzle composite FK constraint ordering (`0000` migration); fixed Vercel pnpm `rootDirectory`; fixed mobile `390px` sidebar overflow and `LiveDbTaskDetail` discovery breakdown field mapping caught by live browser QA.
-- **Independently Verified:** All `31/31` automated tests (`24/24` Vitest + `7/7` CLI), `pnpm build`/`typecheck`/`lint`, live Neon PostgreSQL runs, and multi-viewport (`320px`–`1440px`) browser QA.
+- **Mistakes Caught & Fixed:** Replaced Phase 2's superficial string-matching fixture checks with the 26-vector behavioral harness; fixed Drizzle composite FK constraint ordering (`0000` migration); fixed Vercel pnpm `rootDirectory`; fixed mobile `390px` sidebar overflow and `LiveDbTaskDetail` discovery breakdown field mapping; fixed `continueAfterApproval` silently dropping `live_ai` mode after human approval and added bounded structured-output retries (2 retries) in `@agentmesh/ai`.
+- **Independently Verified:** All `34/34` automated tests (`27/27` Vitest + `7/7` CLI), `pnpm build`/`typecheck`/`lint`, live Neon PostgreSQL runs, live `google/gemini-2.5-flash` end-to-end approval-gate collaborations, and multi-viewport (`320px`–`1440px`) browser QA.

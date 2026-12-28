@@ -45,3 +45,10 @@
 - Completed secret/credential hygiene audit (0 exposed secrets).
 - Produced final judge-facing README, one-page submission report (`docs/submission-report.md`), demo video script (`docs/demo-video-script.md`), and finalist technical guide (`docs/finalist-guide.md`).
 - Re-ran the full release verification gate and fresh-session browser QA on the final production deployment.
+
+
+## Final Live AI Execution Fix (Gemini 2.5 Flash)
+- Configured encrypted server-side Gemini credentials (`AI_PROVIDER=google`, `AI_MODEL=gemini-2.5-flash`, `GOOGLE_GENERATIVE_AI_API_KEY`) on Vercel and verified live connectivity.
+- Fixed `CollaborationOrchestrator.continueAfterApproval` in `packages/verification/src/orchestrator.ts` to preserve `executionMode`, provider/model, cumulative `aiTelemetry`, `parentAttemptId`, and `executionGeneration` across human approval pauses, prevent duplicate continuation calls/receipts, and fail closed truthfully if the live AI provider becomes unavailable (no silent fallback to `deterministic_fixture`).
+- Upgraded `AgentMeshAIAdapter.generateStructuredProposal` in `packages/ai/src/index.ts` to default to 2 bounded retries on recoverable provider/structured-output errors while failing fast on non-recoverable auth/config errors and enforcing per-session budgets on every attempt.
+- Added `tests/phase6-live-ai-fix.test.ts` and verified live Gemini approval-gate collaboration end-to-end on production.

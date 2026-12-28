@@ -276,6 +276,14 @@ export function LiveDbWorkspaceDetail({ workspaceId }: { workspaceId: string }) 
                 ? `Live AI · ${aiTelemetry?.provider ?? "configured"}/${aiTelemetry?.model ?? "model"}`
                 : "Deterministic Fixture"}
             </span>
+            {executionMode === "live_ai" && typeof aiTelemetry?.calls === "number" && aiTelemetry.calls > 0 && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-light-surface-secondary dark:bg-dark-surface-elevated text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                {aiTelemetry.calls} LLM {aiTelemetry.calls === 1 ? "call" : "calls"}
+                {typeof aiTelemetry.totalTokens === "number" && aiTelemetry.totalTokens > 0
+                  ? ` · ${aiTelemetry.totalTokens.toLocaleString()} tok`
+                  : ""}
+              </span>
+            )}
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium capitalize bg-light-neutral-container dark:bg-dark-neutral-container text-light-on-neutral-container dark:text-dark-on-neutral-container">
               {workspace.status.replace("_", " ")} · Stage {workspace.currentStage}/
               {workspace.totalStages}

@@ -21,7 +21,7 @@ Every visitor automatically receives an isolated, cookie-scoped **Neon PostgreSQ
 - **Monorepo:** `pnpm@12.6.0` workspaces + Turborepo (`apps/web`, `apps/worker`, `packages/{protocol,database,identity,discovery,trust,policy,verification,ai,sandbox,ui,core,cli}`).
 - **Frontend:** Next.js 15 App Router, React 19, TypeScript strict mode, Tailwind CSS (Geist / Inter / IBM Plex Mono, Light & Dark themes, responsive 320px–1440px).
 - **Database:** Neon PostgreSQL 17 + Drizzle ORM (24 session-scoped tables, composite foreign keys, atomic replay & receipt-uniqueness constraints, SHA-256 hash-chained `audit_events`).
-- **AI Adapter:** Provider-independent Vercel AI SDK (`@agentmesh/ai`) supporting OpenAI, Google, and Anthropic via server-side environment variables, with explicitly labeled `deterministic_fixture` mode when credentials are absent.
+- **AI Adapter:** Provider-independent Vercel AI SDK (`@agentmesh/ai`) configured in production with **Google Gemini (`google/gemini-2.5-flash`)** for live structured proposals (`live_ai` mode) with bounded retries (up to 2 retries on recoverable structured-output/provider errors), strict Zod validation, per-session budgets, and automatic preservation across human approval pauses, plus an explicit `deterministic_fixture` fallback for offline/reproducible testing.
 - **Dedicated Worker:** Standalone HTTP orchestration worker (`apps/worker`) with constant-time Bearer auth, `202 Accepted` async dispatch, `409` duplicate guard, cooperative `AbortController` cancellation, and `apps/worker/Dockerfile`.
 
 ---
@@ -77,13 +77,13 @@ pnpm test
 
 - `pnpm build`: **PASS** (16 packages, 53 Next.js routes)
 - `pnpm typecheck` & `pnpm lint`: **PASS** (25/25 workspace targets)
-- `pnpm test`: **PASS** — **31/31 tests** (`24/24` Vitest tests across 7 files including live Neon PostgreSQL + `7/7` `@agentmesh/cli` tests, exercising 26 behavioral verification vectors and 21 Phase 1 security checks)
+- `pnpm test`: **PASS** — **34/34 tests** (`27/27` Vitest tests across 8 files including live Neon PostgreSQL + `7/7` `@agentmesh/cli` tests, exercising 26 behavioral verification vectors, 21 Phase 1 security checks, and `live_ai` approval-gate continuation & fail-closed guarantees)
 
 ---
 
 ## Honest Limitations
 
-- **Live AI Provider:** `AI_PROVIDER` / API keys are unconfigured in the public demo, so missions run in explicitly labeled `deterministic_fixture` mode (`live_ai` activates automatically when credentials are configured).
+- **Live AI Provider & Quota:** Production runs in **`live_ai` (`google/gemini-2.5-flash`)** mode with bounded structured-output retries (2 retries), strict Zod validation, and fail-closed enforcement (no silent fallback to `deterministic_fixture` if the provider fails). Local setups without an API key automatically run in explicitly labeled `deterministic_fixture` mode.
 - **Worker Hosting:** `apps/worker` is container-ready (`apps/worker/Dockerfile`), while the public Vercel deployment uses an explicitly labeled `25s` bounded serverless fallback protected by `stop_generation` fencing.
 - **Untrusted Execution:** Arbitrary model-generated shell commands and `node:vm` are disabled; verification evaluates strictly validated declarative policy specs across 26 behavioral test vectors.
 - **Sybil & Hash-Chain Boundaries:** Same-owner filtering checks registered `ownerOrg` labels (mitigating sandbox self-dealing, not proving real-world corporate independence). SHA-256 hash chaining provides tamper evidence against in-place edits, not absolute immutability against full history replacement.

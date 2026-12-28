@@ -64,6 +64,7 @@ export async function POST(
       sessionId: auth.sessionId,
       workspaceId: decisionResult.request.workspaceId,
       executionGeneration: decisionResult.lease?.executionGeneration,
+      signal: req.signal,
     });
   }
 

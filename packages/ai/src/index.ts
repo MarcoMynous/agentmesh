@@ -154,6 +154,55 @@ function buildLanguageModel(config: Required<AIProviderConfig>): LanguageModel {
   }
 }
 
+function isRecoverableAIError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return true;
+  const e = err as {
+    name?: string;
+    message?: string;
+    statusCode?: number;
+    isRetryable?: boolean;
+    cause?: { statusCode?: number; message?: string };
+  };
+  const status = e.statusCode ?? e.cause?.statusCode;
+  const name = (e.name ?? "").toLowerCase();
+  const msg = `${e.message ?? ""} ${e.cause?.message ?? ""}`.toLowerCase();
+
+  // Never retry authentication, authorization, invalid model, or bad-request config failures
+  if (status === 400 || status === 401 || status === 403 || status === 404) {
+    return false;
+  }
+  if (
+    msg.includes("api key") ||
+    msg.includes("unauthorized") ||
+    msg.includes("forbidden") ||
+    msg.includes("permission denied") ||
+    msg.includes("model not found")
+  ) {
+    return false;
+  }
+
+  // Always allow bounded retry for structured-output schema / JSON parsing hiccups
+  if (
+    name.includes("noobjectgenerated") ||
+    name.includes("jsonparse") ||
+    name.includes("typevalidation") ||
+    msg.includes("no object generated") ||
+    msg.includes("did not match schema") ||
+    msg.includes("json")
+  ) {
+    return true;
+  }
+
+  // Allow retry for transient rate-limit, server, or transport errors
+  if (typeof e.isRetryable === "boolean") {
+    return e.isRetryable;
+  }
+  if (status === 408 || status === 429 || (typeof status === "number" && status >= 500)) {
+    return true;
+  }
+  return true;
+}
+
 /**
  * Provider-independent adapter using Vercel AI SDK.
  * LLM outputs are always treated as untrusted action proposals validated against a Zod schema.
@@ -197,20 +246,22 @@ export class AgentMeshAIAdapter {
       };
     }
 
-    if (req.sessionId && !this.budgetTracker.canExecute(req.sessionId)) {
-      return {
-        ok: false,
-        status: "budget_exceeded",
-        executionMode: "live_llm",
-        error: "Per-session AI execution budget exhausted.",
-      };
-    }
-
-    const maxRetries = Math.min(Math.max(req.maxRetries ?? 1, 0), 3);
+    const maxRetries = Math.min(Math.max(req.maxRetries ?? 2, 0), 3);
     const timeoutMs = req.timeoutMs ?? 20_000;
     let lastError = "Unexpected AI provider error.";
+    let attemptsExecuted = 0;
 
     for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
+      if (req.sessionId && !this.budgetTracker.canExecute(req.sessionId)) {
+        return {
+          ok: false,
+          status: "budget_exceeded",
+          executionMode: "live_llm",
+          attempts: attemptsExecuted,
+          error: "Per-session AI execution budget exhausted.",
+        };
+      }
+
       const controller = new AbortController();
       let timedOut = false;
 
@@ -221,7 +272,7 @@ export class AgentMeshAIAdapter {
             ok: false,
             status: "cancelled",
             executionMode: "live_llm",
-            attempts: attempt,
+            attempts: attemptsExecuted,
             error: "Request cancelled before execution.",
           };
         }
@@ -232,6 +283,8 @@ export class AgentMeshAIAdapter {
         timedOut = true;
         controller.abort();
       }, timeoutMs);
+
+      attemptsExecuted = attempt;
 
       try {
         const model = buildLanguageModel({
@@ -261,6 +314,10 @@ export class AgentMeshAIAdapter {
           attempts: attempt,
         };
       } catch (err) {
+        if (req.sessionId) {
+          // Record failed provider attempt against the per-session call budget
+          this.budgetTracker.record(req.sessionId, 0);
+        }
         if (timedOut) {
           return {
             ok: false,
@@ -280,6 +337,15 @@ export class AgentMeshAIAdapter {
           };
         }
         lastError = err instanceof Error ? err.message : "Unexpected AI provider error.";
+        if (!isRecoverableAIError(err)) {
+          return {
+            ok: false,
+            status: "error",
+            executionMode: "live_llm",
+            attempts: attempt,
+            error: lastError,
+          };
+        }
       } finally {
         clearTimeout(timer);
         req.signal?.removeEventListener("abort", onExternalAbort);
@@ -290,7 +356,7 @@ export class AgentMeshAIAdapter {
       ok: false,
       status: "error",
       executionMode: "live_llm",
-      attempts: maxRetries + 1,
+      attempts: attemptsExecuted,
       error: lastError,
     };
   }
