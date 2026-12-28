@@ -19,6 +19,7 @@ import type { AgentProfile, Capability, PermissionScope } from "@agentmesh/core"
 import { useNetwork } from "@/components/NetworkProvider";
 import { TopologyGraph, getAgentTier } from "@/components/TopologyGraph";
 import { OverviewLiveBanner } from "@/components/OverviewLiveBanner";
+import { ensureSandboxSession } from "@/lib/useLiveSandbox";
 
 interface DbAgent {
   id: string;
@@ -154,7 +155,7 @@ export default function OverviewPage() {
 
   const loadLiveOverview = useCallback(async () => {
     try {
-      await fetch("/api/v1/sessions", { method: "POST", credentials: "include" });
+      await ensureSandboxSession();
       const [agentsRes, wsRes, govRes, actRes] = await Promise.all([
         fetch("/api/v1/agents", { credentials: "include", cache: "no-store" }),
         fetch("/api/v1/workspaces", { credentials: "include", cache: "no-store" }),
