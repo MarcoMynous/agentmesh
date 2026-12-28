@@ -209,7 +209,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   Governance
                 </span>
               )}
-              <Link href="/attacks" className={navLinkCls("/attacks")}>
+              <Link href="/trust" className={navLinkCls("/trust")}>
                 <span className="flex items-center gap-3 min-w-0">
                   <ShieldCheck className="w-[17px] h-[17px] shrink-0" />
                   {!collapsed && <span className="truncate">Trust &amp; Safety</span>}

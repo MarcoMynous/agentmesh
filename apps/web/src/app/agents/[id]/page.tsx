@@ -24,6 +24,8 @@ import {
 import type { PermissionScope } from "@agentmesh/core";
 import { useNetwork } from "@/components/NetworkProvider";
 import { getAgentTier, type TrustTier } from "@/components/TopologyGraph";
+import { LiveDbAgentProfile } from "@/components/LiveDbAgentProfile";
+import { UUID_RE } from "@/lib/useLiveSandbox";
 
 const ALL_SCOPES: Array<{ scope: PermissionScope; label: string }> = [
   { scope: "read:repo", label: "Read repository diffs & test artifacts" },
@@ -60,6 +62,14 @@ function tierMeta(tier: TrustTier) {
 
 export default function AgentProfilePage() {
   const params = useParams<{ id: string }>();
+  if (params?.id && UUID_RE.test(params.id)) {
+    return <LiveDbAgentProfile agentId={params.id} />;
+  }
+  return <LegacyAgentProfileView agentId={params?.id ?? ""} />;
+}
+
+function LegacyAgentProfileView({ agentId }: { agentId: string }) {
+  const params = { id: agentId };
   const router = useRouter();
   const { snapshot, busy, setAgentStatus, runMission, loadSampleData } = useNetwork();
 

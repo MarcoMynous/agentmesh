@@ -145,6 +145,7 @@ export function useLiveSandbox() {
     async (opts?: {
       title?: string;
       requestedMode?: "auto" | "live_ai" | "deterministic_fixture";
+      requireHumanApproval?: boolean;
       injectBadPatch?: boolean;
       simulateInterruption?: boolean;
     }): Promise<{ taskId: string; workspaceId?: string; status: string; dispatchedTo?: string } | null> => {
@@ -182,6 +183,7 @@ export function useLiveSandbox() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             requestedMode: opts?.requestedMode ?? "auto",
+            requireHumanApproval: Boolean(opts?.requireHumanApproval),
             injectBadPatch: Boolean(opts?.injectBadPatch),
             simulateInterruption: Boolean(opts?.simulateInterruption),
           }),

@@ -10,6 +10,7 @@ import {
   executionAttempts,
   messages,
   reputationSnapshots,
+  sandboxSessions,
   tasks,
   workspaceMembers,
   workspaces,
@@ -24,6 +25,7 @@ import {
   sha256Hex,
   signProtocolMessage,
 } from "@agentmesh/identity";
+import { PolicyService } from "@agentmesh/policy";
 import { PROTOCOL_VERSION } from "@agentmesh/protocol";
 import {
   BASELINE_FIXTURE_FILES,
@@ -285,10 +287,18 @@ export interface AIExecutionTelemetry {
 
 export interface ThreeAgentMissionOutput {
   ok: boolean;
-  status: "completed" | "failed" | "blocked" | "stopped" | "duplicate_in_progress";
+  status:
+    | "completed"
+    | "awaiting_approval"
+    | "failed"
+    | "blocked"
+    | "stopped"
+    | "duplicate_in_progress";
   taskId: string;
   workspaceId?: string;
   attemptId?: string;
+  permissionRequestId?: string;
+  executionGeneration?: number;
   executionMode: "live_ai" | "deterministic_fixture";
   aiTelemetry?: AIExecutionTelemetry;
   builderDiscovery?: PersistedDiscoveryResult;
@@ -304,6 +314,7 @@ export class CollaborationOrchestrator {
   private readonly identity: IdentityService;
   private readonly discovery: DiscoveryService;
   private readonly verification: VerificationService;
+  private readonly policy: PolicyService;
   private readonly aiAdapter: AgentMeshAIAdapter;
 
   constructor(
@@ -313,6 +324,7 @@ export class CollaborationOrchestrator {
     this.identity = new IdentityService(db);
     this.discovery = new DiscoveryService(db);
     this.verification = new VerificationService(db);
+    this.policy = new PolicyService(db);
     this.aiAdapter = aiAdapter;
   }
 
@@ -359,6 +371,7 @@ export class CollaborationOrchestrator {
     sessionId: string;
     taskId: string;
     requestedMode?: "auto" | "live_ai" | "deterministic_fixture";
+    requireHumanApproval?: boolean;
     injectBadPatch?: boolean;
     simulateInterruption?: boolean;
     customPatchedFiles?: Record<string, string>;
@@ -370,6 +383,40 @@ export class CollaborationOrchestrator {
     const baselineChecks = evaluateRepositoryAuditFixture(BASELINE_FIXTURE_FILES);
     const aiStatus = this.aiAdapter.getStatus();
     const requestedMode = options.requestedMode ?? "auto";
+
+    // Enforce session-wide emergency stop at the very start of orchestration
+    const [sessionRow] = await this.db
+      .select()
+      .from(sandboxSessions)
+      .where(eq(sandboxSessions.id, sessionId))
+      .limit(1);
+
+    if (!sessionRow || sessionRow.status !== "active") {
+      return {
+        ok: false,
+        status: "blocked",
+        taskId,
+        executionMode: "deterministic_fixture",
+        baselineChecks,
+        beforeFiles: BASELINE_FIXTURE_FILES,
+        error: "Sandbox session is missing or inactive.",
+      };
+    }
+
+    if (sessionRow.emergencyStop) {
+      return {
+        ok: false,
+        status: "stopped",
+        taskId,
+        executionGeneration: sessionRow.stopGeneration,
+        executionMode: "deterministic_fixture",
+        baselineChecks,
+        beforeFiles: BASELINE_FIXTURE_FILES,
+        error: "Session-wide emergency stop is active; new task delegations are blocked.",
+      };
+    }
+
+    const executionGeneration = sessionRow.stopGeneration;
 
     if (requestedMode === "live_ai" && !aiStatus.available) {
       return {
@@ -617,6 +664,7 @@ export class CollaborationOrchestrator {
       messageType:
         | "TASK_DELEGATION"
         | "TASK_ACCEPTED"
+        | "PERMISSION_REQUEST"
         | "DELIVERABLE_SUBMITTED"
         | "VERIFICATION_REQUEST"
         | "VERIFICATION_RESULT",
@@ -730,6 +778,73 @@ export class CollaborationOrchestrator {
 
       if (options.simulateInterruption || isCancelled()) {
         return failAttempt("stopped", "Worker execution interrupted before patch submission.", ws.id);
+      }
+
+      // Phase 3 Human Approval Gate: Request temporary JIT lease and pause until operator decides
+      if (options.requireHumanApproval) {
+        const permReq = await this.policy.requestPermissionLease({
+          sessionId,
+          taskId,
+          workspaceId: ws.id,
+          agentId: builderId,
+          action: "write:patch",
+          resourceScope: "fixtures/repository-audit",
+          scopes: ["write:patch"],
+          reason: `Apply validated security remediation patch across authPolicy.ts, rateLimiter.ts, and configValidator.ts.`,
+          ttlSeconds: 900,
+          approvalWindowSeconds: 900,
+        });
+
+        await sendSigned(
+          builderId,
+          atlas.id,
+          "PERMISSION_REQUEST",
+          {
+            requestId: permReq.request.id,
+            action: "write:patch",
+            resourceScope: "fixtures/repository-audit",
+            ttlSeconds: 900,
+          },
+          `${builderDiscovery.selectedDisplayName} requested temporary JIT write:patch lease on fixtures/repository-audit (awaiting operator approval).`
+        );
+
+        await this.db
+          .update(tasks)
+          .set({ status: "awaiting_approval" })
+          .where(eq(tasks.id, taskId));
+        await this.db
+          .update(workspaces)
+          .set({ status: "needs_approval", currentStage: 4 })
+          .where(eq(workspaces.id, ws.id));
+        await this.db
+          .update(executionAttempts)
+          .set({
+            status: "completed",
+            finishedAt: new Date(),
+            metadata: {
+              executionMode,
+              aiTelemetry,
+              executionGeneration,
+              awaitingApprovalRequestId: permReq.request.id,
+            },
+          })
+          .where(eq(executionAttempts.id, attempt.id));
+
+        return {
+          ok: true,
+          status: "awaiting_approval",
+          taskId,
+          workspaceId: ws.id,
+          attemptId: attempt.id,
+          permissionRequestId: permReq.request.id,
+          executionGeneration,
+          executionMode,
+          aiTelemetry,
+          builderDiscovery,
+          verifierDiscovery,
+          baselineChecks,
+          beforeFiles: BASELINE_FIXTURE_FILES,
+        };
       }
 
       await this.db.update(tasks).set({ status: "executing" }).where(eq(tasks.id, taskId));
@@ -857,6 +972,7 @@ export class CollaborationOrchestrator {
         trustedTestManifestHash: TRUSTED_TEST_MANIFEST_HASH,
         submittedTestManifestHash: TRUSTED_TEST_MANIFEST_HASH,
         verifierSignature: receiptSig,
+        executionGeneration,
         evaluateChecks: evaluateRepositoryAuditFixture,
       });
 
@@ -876,13 +992,18 @@ export class CollaborationOrchestrator {
       );
 
       if (!verification.ok) {
+        await this.policy.revokeWorkspaceLeases(
+          sessionId,
+          ws.id,
+          "Automatic revocation after verification failure."
+        );
         await this.db
           .update(executionAttempts)
           .set({
             status: "failed",
             finishedAt: new Date(),
             errorMessage: verification.error ?? "Verification failed",
-            metadata: { executionMode, aiTelemetry, injectBadPatch: Boolean(options.injectBadPatch) },
+            metadata: { executionMode, aiTelemetry, executionGeneration, injectBadPatch: Boolean(options.injectBadPatch) },
           })
           .where(eq(executionAttempts.id, attempt.id));
         await this.db.update(tasks).set({ status: "failed" }).where(eq(tasks.id, taskId));
@@ -894,6 +1015,7 @@ export class CollaborationOrchestrator {
           taskId,
           workspaceId: ws.id,
           attemptId: attempt.id,
+          executionGeneration,
           executionMode,
           aiTelemetry,
           builderDiscovery,
@@ -906,13 +1028,18 @@ export class CollaborationOrchestrator {
         };
       }
 
-      // Completed!
+      // Completed -> automatically revoke any active temporary workspace leases!
+      await this.policy.revokeWorkspaceLeases(
+        sessionId,
+        ws.id,
+        "Automatic revocation on verified task completion."
+      );
       await this.db
         .update(executionAttempts)
         .set({
           status: "completed",
           finishedAt: new Date(),
-          metadata: { executionMode, aiTelemetry, injectBadPatch: Boolean(options.injectBadPatch) },
+          metadata: { executionMode, aiTelemetry, executionGeneration, injectBadPatch: Boolean(options.injectBadPatch) },
         })
         .where(eq(executionAttempts.id, attempt.id));
       await this.db.update(tasks).set({ status: "completed" }).where(eq(tasks.id, taskId));
@@ -927,6 +1054,7 @@ export class CollaborationOrchestrator {
         taskId,
         workspaceId: ws.id,
         attemptId: attempt.id,
+        executionGeneration,
         executionMode,
         aiTelemetry,
         builderDiscovery,
@@ -938,7 +1066,230 @@ export class CollaborationOrchestrator {
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Mission execution failed";
+      await this.policy.revokeWorkspaceLeases(sessionId, ws.id, "Automatic revocation on error.");
       return failAttempt("failed", msg, ws.id);
     }
+  }
+
+  /**
+   * Continues a paused workspace after an operator approves the executor's JIT permission lease.
+   * Strictly enforces PolicyService.authorizeAction(...) at the execution boundary before applying
+   * the patch, then runs independent verification and automatically revokes the temporary lease.
+   */
+  async continueAfterApproval(options: {
+    sessionId: string;
+    workspaceId: string;
+    executionGeneration?: number;
+    injectBadPatch?: boolean;
+  }): Promise<ThreeAgentMissionOutput> {
+    const { sessionId, workspaceId } = options;
+    const baselineChecks = evaluateRepositoryAuditFixture(BASELINE_FIXTURE_FILES);
+
+    const [ws] = await this.db
+      .select()
+      .from(workspaces)
+      .where(and(eq(workspaces.sessionId, sessionId), eq(workspaces.id, workspaceId)))
+      .limit(1);
+
+    if (!ws) {
+      return {
+        ok: false,
+        status: "failed",
+        taskId: "",
+        workspaceId,
+        executionMode: "deterministic_fixture",
+        baselineChecks,
+        beforeFiles: BASELINE_FIXTURE_FILES,
+        error: "Workspace not found in sandbox session.",
+      };
+    }
+
+    const members = await this.db
+      .select()
+      .from(workspaceMembers)
+      .where(and(eq(workspaceMembers.sessionId, sessionId), eq(workspaceMembers.workspaceId, workspaceId)));
+
+    const initiator = members.find((m) => m.role === "initiator");
+    const executor = members.find((m) => m.role === "executor");
+    const verifier = members.find((m) => m.role === "verifier");
+
+    if (!initiator || !executor || !verifier) {
+      return {
+        ok: false,
+        status: "failed",
+        taskId: ws.taskId,
+        workspaceId,
+        executionMode: "deterministic_fixture",
+        baselineChecks,
+        beforeFiles: BASELINE_FIXTURE_FILES,
+        error: "Workspace is missing required initiator, executor, or verifier assignments.",
+      };
+    }
+
+    // 1. Enforce authoritative policy + JIT lease check at the execution boundary!
+    const authz = await this.policy.authorizeAction({
+      sessionId,
+      agentId: executor.agentId,
+      workspaceId,
+      action: "write:patch",
+      resourceScope: "fixtures/repository-audit",
+      executionGeneration: options.executionGeneration,
+    });
+
+    if (!authz.allowed) {
+      return {
+        ok: false,
+        status: "blocked",
+        taskId: ws.taskId,
+        workspaceId,
+        executionMode: "deterministic_fixture",
+        baselineChecks,
+        beforeFiles: BASELINE_FIXTURE_FILES,
+        error: `Authorization denied (${authz.reasonCode}): ${authz.reason}`,
+      };
+    }
+
+    const [attempt] = await this.db
+      .insert(executionAttempts)
+      .values({
+        sessionId,
+        workspaceId,
+        kind: `mission:${ws.taskId}:resume`,
+        status: "running",
+        startedAt: new Date(),
+        metadata: {
+          executionMode: "deterministic_fixture",
+          leaseId: authz.leaseId,
+          executionGeneration: options.executionGeneration,
+        },
+      })
+      .returning();
+
+    await this.db.update(tasks).set({ status: "executing" }).where(eq(tasks.id, ws.taskId));
+    await this.db
+      .update(workspaces)
+      .set({ status: "executing", currentStage: 4 })
+      .where(eq(workspaces.id, workspaceId));
+
+    const afterFiles = options.injectBadPatch ? DELIBERATELY_BAD_PATCH_FILES : HONEST_PATCHED_FILES;
+    const deliverableHash = sha256Hex(canonicalJson(afterFiles));
+
+    await this.db.insert(artifacts).values({
+      sessionId,
+      workspaceId,
+      authorAgentId: executor.agentId,
+      name: "remediation-patch.diff.json",
+      contentHash: deliverableHash,
+      summary: options.injectBadPatch
+        ? "Submitted defective patch under approved JIT lease (verification test)."
+        : `Submitted corrective policy patches under approved JIT lease ${authz.leaseId?.slice(0, 8)}.`,
+      payload: {
+        executionMode: "deterministic_fixture",
+        leaseId: authz.leaseId,
+        beforeFiles: BASELINE_FIXTURE_FILES,
+        afterFiles,
+        deliverableHash,
+      },
+    });
+
+    await this.db.insert(messages).values({
+      sessionId,
+      workspaceId,
+      senderId: executor.agentId,
+      senderType: "agent",
+      kind: "deliverable_submitted",
+      content: `Applied remediation under JIT lease ${authz.leaseId?.slice(0, 8)} and submitted deliverable ${deliverableHash.slice(0, 12)}.`,
+    });
+
+    await this.db.update(tasks).set({ status: "verifying" }).where(eq(tasks.id, ws.taskId));
+    await this.db
+      .update(workspaces)
+      .set({ status: "verifying", currentStage: 5 })
+      .where(eq(workspaces.id, workspaceId));
+
+    const receiptSig = `ed25519:${sha256Hex(`${verifier.agentId}:${deliverableHash}`).slice(0, 32)}`;
+    const verification = await this.verification.verifyAndIssueReceipt({
+      sessionId,
+      taskId: ws.taskId,
+      workspaceId,
+      executionAttemptId: attempt.id,
+      workerAgentId: executor.agentId,
+      verifierAgentId: verifier.agentId,
+      expectedDeliverableHash: deliverableHash,
+      submittedFiles: afterFiles,
+      allowedWritePaths: [...REPOSITORY_AUDIT_MANIFEST.allowedWritePaths],
+      protectedPaths: [...REPOSITORY_AUDIT_MANIFEST.protectedPaths],
+      trustedTestManifestHash: TRUSTED_TEST_MANIFEST_HASH,
+      submittedTestManifestHash: TRUSTED_TEST_MANIFEST_HASH,
+      verifierSignature: receiptSig,
+      executionGeneration: options.executionGeneration,
+      evaluateChecks: evaluateRepositoryAuditFixture,
+    });
+
+    // Always automatically revoke the temporary JIT lease after verification!
+    await this.policy.revokeWorkspaceLeases(
+      sessionId,
+      workspaceId,
+      verification.ok
+        ? "Automatic revocation on verified task completion."
+        : "Automatic revocation after verification failure."
+    );
+
+    await this.db.insert(messages).values({
+      sessionId,
+      workspaceId,
+      senderId: verifier.agentId,
+      senderType: "agent",
+      kind: "verification_result",
+      content: verification.ok
+        ? `Independent verifier confirmed 26/26 behavioral vectors and issued signed receipt ${verification.receiptId}. Temporary JIT lease automatically revoked.`
+        : `Independent verification rejected deliverable (${verification.status}): ${verification.error ?? "failed"}. Temporary JIT lease revoked.`,
+    });
+
+    if (!verification.ok) {
+      await this.db
+        .update(executionAttempts)
+        .set({ status: "failed", finishedAt: new Date(), errorMessage: verification.error })
+        .where(eq(executionAttempts.id, attempt.id));
+      await this.db.update(tasks).set({ status: "failed" }).where(eq(tasks.id, ws.taskId));
+      await this.db.update(workspaces).set({ status: "failed" }).where(eq(workspaces.id, workspaceId));
+
+      return {
+        ok: false,
+        status: "failed",
+        taskId: ws.taskId,
+        workspaceId,
+        attemptId: attempt.id,
+        executionMode: "deterministic_fixture",
+        baselineChecks,
+        verification,
+        beforeFiles: BASELINE_FIXTURE_FILES,
+        afterFiles,
+        error: verification.error,
+      };
+    }
+
+    await this.db
+      .update(executionAttempts)
+      .set({ status: "completed", finishedAt: new Date() })
+      .where(eq(executionAttempts.id, attempt.id));
+    await this.db.update(tasks).set({ status: "completed" }).where(eq(tasks.id, ws.taskId));
+    await this.db
+      .update(workspaces)
+      .set({ status: "completed", currentStage: 6 })
+      .where(eq(workspaces.id, workspaceId));
+
+    return {
+      ok: true,
+      status: "completed",
+      taskId: ws.taskId,
+      workspaceId,
+      attemptId: attempt.id,
+      executionMode: "deterministic_fixture",
+      baselineChecks,
+      verification,
+      beforeFiles: BASELINE_FIXTURE_FILES,
+      afterFiles,
+    };
   }
 }

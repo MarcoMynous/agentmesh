@@ -21,3 +21,9 @@
 - **Superficial Verification Replaced:** Identified that Phase 2's initial `evaluateRepositoryAuditFixture` relied on source-text substring checks (`includes(...)`), which a malicious patch containing decoy keywords could bypass. Replaced it with strict `POLICY_SPEC` JSON+Zod extraction and 26 behavioral test vectors (valid, invalid, boundary, regression) with zero `eval`/`node:vm`/shell execution.
 - **Dedicated Worker Dispatch Wired:** Upgraded `apps/worker` from the Phase 0 `501` stub to real async `202 Accepted` collaboration execution with `409` duplicate protection, `AbortController` cancellation, and stale attempt sweeping.
 - **Live AI Provider Status:** `AI_PROVIDER`, `AI_MODEL`, and provider API keys remain unconfigured by the owner; the orchestrator truthfully reports `configuration_unavailable` if `live_ai` is requested and defaults cleanly to explicitly labeled `deterministic_fixture` mode until credentials are added via environment variables.
+
+
+## Phase 3 Governance & Reputation Updates
+- Replaced Phase 2's flat `+3` reputation increment with the authoritative weighted formula `T = clamp(0.60Q + 0.30R + 0.10E - P, 0, 100)` in `packages/trust`.
+- Added monotonic `stop_generation` fencing on `sandbox_sessions` and pre-commit race checks in `VerificationService` so stopped executions cannot commit late receipts or reputation credit even after session resumption.
+- Verified the full Phase 3 verification gate (`tests/phase3-governance.test.ts`) live against Neon PostgreSQL (`3/3` passing in `99s`).

@@ -15,8 +15,10 @@
     "@agentmesh/database": "workspace:*",
     "@agentmesh/discovery": "workspace:*",
     "@agentmesh/identity": "workspace:*",
+    "@agentmesh/policy": "workspace:*",
     "@agentmesh/protocol": "workspace:*",
     "@agentmesh/sandbox": "workspace:*",
+    "@agentmesh/trust": "workspace:*",
     "@agentmesh/ui": "workspace:*",
     "@agentmesh/verification": "workspace:*",
     "@xyflow/react": "^12.3.6",
@@ -25,7 +27,8 @@
     "next": "^15.1.7",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "tailwind-merge": "^2.6.0"
+    "tailwind-merge": "^2.6.0",
+    "zod": "^3.24.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

@@ -16,6 +16,7 @@ export async function POST(
   if (!body.ok) return body.response;
   const input = body.data as {
     requestedMode?: "auto" | "live_ai" | "deterministic_fixture";
+    requireHumanApproval?: boolean;
     injectBadPatch?: boolean;
     simulateInterruption?: boolean;
   };
@@ -37,6 +38,7 @@ export async function POST(
           sessionId: auth.sessionId,
           taskId: id,
           requestedMode: input.requestedMode ?? "auto",
+          requireHumanApproval: Boolean(input.requireHumanApproval),
           injectBadPatch: Boolean(input.injectBadPatch),
           simulateInterruption: Boolean(input.simulateInterruption),
         }),
@@ -70,6 +72,7 @@ export async function POST(
     sessionId: auth.sessionId,
     taskId: id,
     requestedMode: input.requestedMode ?? "auto",
+    requireHumanApproval: Boolean(input.requireHumanApproval),
     injectBadPatch: Boolean(input.injectBadPatch),
     simulateInterruption: Boolean(input.simulateInterruption),
     signal: AbortSignal.timeout(25_000),
@@ -78,7 +81,7 @@ export async function POST(
   const statusCode =
     result.status === "duplicate_in_progress"
       ? 409
-      : result.status === "completed"
+      : result.status === "completed" || result.status === "awaiting_approval"
         ? 200
         : 422;
 

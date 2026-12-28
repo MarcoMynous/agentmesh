@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { AgentProfile } from "@agentmesh/core";
 import { useNetwork } from "@/components/NetworkProvider";
+import { SettingsGovernancePanel } from "@/components/SettingsGovernancePanel";
 
 type SectionId =
   | "general"
@@ -289,6 +290,9 @@ export default function SettingsPage() {
           </button>
         </div>
       </section>
+
+      {/* Live DB-Backed Enforceable Governance Controls */}
+      <SettingsGovernancePanel />
 
       {/* Audit Log Feedback Banner */}
       {auditBanner && (

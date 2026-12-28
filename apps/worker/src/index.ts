@@ -12,6 +12,7 @@ const StartAttemptBodySchema = z.object({
   taskId: z.string().uuid(),
   attemptId: z.string().uuid().optional(),
   requestedMode: z.enum(["auto", "live_ai", "deterministic_fixture"]).optional(),
+  requireHumanApproval: z.boolean().optional(),
   injectBadPatch: z.boolean().optional(),
   simulateInterruption: z.boolean().optional(),
 });
@@ -169,8 +170,14 @@ export function createWorkerRequestHandler(
             });
           }
 
-          const { sessionId, taskId, requestedMode, injectBadPatch, simulateInterruption } =
-            parsed.data;
+          const {
+            sessionId,
+            taskId,
+            requestedMode,
+            requireHumanApproval,
+            injectBadPatch,
+            simulateInterruption,
+          } = parsed.data;
 
           // In-memory duplicate start protection
           const existingActive = attempts.hasActiveForTask(sessionId, taskId);
@@ -221,6 +228,7 @@ export function createWorkerRequestHandler(
               taskId,
               attemptId: dbAttempt.id,
               requestedMode,
+              requireHumanApproval,
               injectBadPatch,
               simulateInterruption,
               signal: controller.signal,

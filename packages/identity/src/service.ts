@@ -895,7 +895,7 @@ export class IdentityService {
     };
   }
 
-  private async appendAudit(
+  public async appendAudit(
     sessionId: string,
     category: string,
     actorId: string,

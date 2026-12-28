@@ -110,6 +110,7 @@ export const sandboxSessions = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     status: sandboxSessionStatusEnum("status").notNull().default("active"),
     emergencyStop: boolean("emergency_stop").notNull().default(false),
+    stopGeneration: integer("stop_generation").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     resetAt: timestamp("reset_at", { withTimezone: true }),
@@ -377,12 +378,19 @@ export const permissionRequests = pgTable(
     sessionId: uuid("session_id")
       .notNull()
       .references(() => sandboxSessions.id, { onDelete: "cascade" }),
+    taskId: uuid("task_id"),
     workspaceId: uuid("workspace_id").notNull(),
     agentId: uuid("agent_id").notNull(),
+    action: text("action").notNull().default("write:patch"),
+    resourceScope: text("resource_scope").notNull().default("fixtures/repository-audit"),
     scopes: jsonb("scopes").$type<string[]>().notNull(),
     reason: text("reason").notNull(),
     ttlSeconds: integer("ttl_seconds").notNull().default(3600),
     status: permissionStatusEnum("status").notNull().default("pending"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    decidedBy: text("decided_by"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decisionReason: text("decision_reason"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -409,9 +417,16 @@ export const permissionLeases = pgTable(
     sessionId: uuid("session_id")
       .notNull()
       .references(() => sandboxSessions.id, { onDelete: "cascade" }),
+    taskId: uuid("task_id"),
+    requestId: uuid("request_id"),
     workspaceId: uuid("workspace_id").notNull(),
     agentId: uuid("agent_id").notNull(),
+    action: text("action").notNull().default("write:patch"),
+    resourceScope: text("resource_scope").notNull().default("fixtures/repository-audit"),
     scopes: jsonb("scopes").$type<string[]>().notNull(),
+    reason: text("reason").notNull().default(""),
+    grantedBy: text("granted_by").notNull().default("policy:auto"),
+    executionGeneration: integer("execution_generation").notNull().default(0),
     status: permissionStatusEnum("status").notNull().default("active"),
     issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
@@ -565,6 +580,12 @@ export const endorsements = pgTable(
       foreignColumns: [agents.sessionId, agents.id],
       name: "endorsements_session_target_fk",
     }).onDelete("cascade"),
+    uniqueIndex("endorsements_unique_per_receipt").on(
+      t.sessionId,
+      t.receiptId,
+      t.reviewerAgentId,
+      t.targetAgentId
+    ),
     index("endorsements_session_idx").on(t.sessionId),
   ]
 );
@@ -580,9 +601,15 @@ export const reputationEvents = pgTable(
       .references(() => sandboxSessions.id, { onDelete: "cascade" }),
     agentId: uuid("agent_id").notNull(),
     receiptId: uuid("receipt_id"),
+    eventType: text("event_type").notNull().default("receipt_credit"),
+    idempotencyKey: text("idempotency_key"),
+    policyVersion: text("policy_version").notNull().default("trust-policy-v1"),
     delta: integer("delta").notNull(),
     scoreBefore: integer("score_before").notNull(),
     scoreAfter: integer("score_after").notNull(),
+    tierBefore: reputationTierEnum("tier_before"),
+    tierAfter: reputationTierEnum("tier_after"),
+    components: jsonb("components").$type<Record<string, unknown>>(),
     reason: text("reason").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -592,6 +619,7 @@ export const reputationEvents = pgTable(
       foreignColumns: [agents.sessionId, agents.id],
       name: "rep_events_session_agent_fk",
     }).onDelete("cascade"),
+    uniqueIndex("rep_events_session_idempotency_unique").on(t.sessionId, t.idempotencyKey),
     index("rep_events_session_agent_idx").on(t.sessionId, t.agentId),
   ]
 );

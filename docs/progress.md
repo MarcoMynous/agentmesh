@@ -28,3 +28,11 @@
   - Documented primary dispatch to `apps/worker` when `WORKER_URL` + `WORKER_INTERNAL_SECRET` are reachable, with explicitly labeled bounded serverless fallback (`25s` timeout) when no remote worker host is deployed.
 - **Database-Backed Frontend Integration:**
   - Wired Overview (`/`), Tasks (`/tasks`), Task Details (`/tasks/[id]`), Workspaces (`/workspaces`), Collaboration Workspace (`/workspaces/[id]`), and Activity (`/activity`) to `/api/v1/*` with one-click real 3-agent mission launching, live discovery candidates, signed messages, before/after diffs, 26-vector verification results, signed receipts, execution mode badges, and failure/interruption controls.
+
+
+## Phase 3 — Reputation, Permissions & Human Governance (Completed)
+- **Database Migration (`0002_phase3_governance.sql`):** Applied additive columns to Neon (`stop_generation`, lease/request scope & decision fields, idempotent reputation event fields, and unique endorsement per receipt index).
+- **Weighted Reputation Engine (`packages/trust`):** Implemented `T = clamp(0.60Q + 0.30R + 0.10E - P, 0, 100)`, earned tiers (`New`, `Established`, `Verified`), separate `Restricted` safety state, receipt-backed endorsement protections, attributable idempotent penalties, and impersonation victim protection.
+- **Authorization Policy & JIT Leases (`packages/policy`):** Implemented fail-closed action classification, task/workspace-scoped JIT leases with server-clock expiry and auto-revocation, human approval/denial workflows, and 3-scope emergency stop controls with `stop_generation` fencing.
+- **Orchestrator & Verification Integration:** Wired `requireHumanApproval` pause/resume gates, `VerificationService` stop-generation fencing, and weighted reputation updates.
+- **API & Frontend:** Added 12 Phase 3 `/api/v1/*` routes and connected Trust & Safety (`/trust`), Agent Profile (`/agents/[id]`), Collaboration Workspace (`/workspaces/[id]`), Tasks (`/tasks`), Settings (`/settings`), and Activity (`/activity`) to live PostgreSQL governance state.

@@ -20,7 +20,9 @@
     "@agentmesh/database": "workspace:*",
     "@agentmesh/discovery": "workspace:*",
     "@agentmesh/identity": "workspace:*",
+    "@agentmesh/policy": "workspace:*",
     "@agentmesh/protocol": "workspace:*",
+    "@agentmesh/trust": "workspace:*",
     "zod": "^3.24.1"
   },
   "devDependencies": {

@@ -218,12 +218,18 @@ importers:
       '@agentmesh/identity':
         specifier: workspace:*
         version: link:../../packages/identity
+      '@agentmesh/policy':
+        specifier: workspace:*
+        version: link:../../packages/policy
       '@agentmesh/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
       '@agentmesh/sandbox':
         specifier: workspace:*
         version: link:../../packages/sandbox
+      '@agentmesh/trust':
+        specifier: workspace:*
+        version: link:../../packages/trust
       '@agentmesh/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -251,6 +257,9 @@ importers:
       tailwind-merge:
         specifier: ^2.6.0
         version: 2.6.2
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
     devDependencies:
       '@types/node':
         specifier: ^22.10.0
@@ -405,10 +414,26 @@ importers:
         version: 5.9.3
 
   packages/policy:
+    dependencies:
+      '@agentmesh/database':
+        specifier: workspace:*
+        version: link:../database
+      '@agentmesh/identity':
+        specifier: workspace:*
+        version: link:../identity
+      '@agentmesh/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
     devDependencies:
       '@agentmesh/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
+      '@types/node':
+        specifier: ^22.10.0
+        version: 22.20.8
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
@@ -442,10 +467,26 @@ importers:
         version: 5.9.3
 
   packages/trust:
+    dependencies:
+      '@agentmesh/database':
+        specifier: workspace:*
+        version: link:../database
+      '@agentmesh/identity':
+        specifier: workspace:*
+        version: link:../identity
+      '@agentmesh/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
     devDependencies:
       '@agentmesh/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
+      '@types/node':
+        specifier: ^22.10.0
+        version: 22.20.8
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
@@ -482,9 +523,15 @@ importers:
       '@agentmesh/identity':
         specifier: workspace:*
         version: link:../identity
+      '@agentmesh/policy':
+        specifier: workspace:*
+        version: link:../policy
       '@agentmesh/protocol':
         specifier: workspace:*
         version: link:../protocol
+      '@agentmesh/trust':
+        specifier: workspace:*
+        version: link:../trust
       zod:
         specifier: ^3.24.1
         version: 3.25.76

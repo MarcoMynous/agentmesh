@@ -59,6 +59,7 @@ export default function TasksPage() {
   );
 
   async function handleLaunch(opts?: {
+    requireHumanApproval?: boolean;
     injectBadPatch?: boolean;
     simulateInterruption?: boolean;
     requestedMode?: "auto" | "live_ai" | "deterministic_fixture";
@@ -129,6 +130,16 @@ export default function TasksPage() {
               Seed 10 Agents
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => void handleLaunch({ requireHumanApproval: true })}
+            disabled={launching}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-light-primary dark:border-dark-primary bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container text-label-md font-medium hover:opacity-90 disabled:opacity-50 transition-opacity"
+          >
+            <Play className="w-3.5 h-3.5" />
+            {launching ? "Running…" : "Launch with Approval Gate"}
+          </button>
 
           <button
             type="button"

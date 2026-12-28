@@ -9,6 +9,8 @@ import {
   eq,
   executionAttempts,
   messages,
+  permissionLeases,
+  permissionRequests,
   protocolMessages,
   receipts,
   tasks,
@@ -52,6 +54,8 @@ export async function GET(
     wsReceipts,
     wsDiscoveryRuns,
     wsAttempts,
+    wsPermissionRequests,
+    wsPermissionLeases,
     sessionAgents,
   ] = await Promise.all([
     db
@@ -99,6 +103,20 @@ export async function GET(
         and(eq(executionAttempts.sessionId, auth.sessionId), eq(executionAttempts.workspaceId, id))
       )
       .orderBy(desc(executionAttempts.createdAt)),
+    db
+      .select()
+      .from(permissionRequests)
+      .where(
+        and(eq(permissionRequests.sessionId, auth.sessionId), eq(permissionRequests.workspaceId, id))
+      )
+      .orderBy(desc(permissionRequests.createdAt)),
+    db
+      .select()
+      .from(permissionLeases)
+      .where(
+        and(eq(permissionLeases.sessionId, auth.sessionId), eq(permissionLeases.workspaceId, id))
+      )
+      .orderBy(desc(permissionLeases.issuedAt)),
     db.select().from(agents).where(eq(agents.sessionId, auth.sessionId)),
   ]);
 
@@ -113,6 +131,8 @@ export async function GET(
     receipts: wsReceipts,
     discoveryRuns: wsDiscoveryRuns,
     executionAttempts: wsAttempts,
+    permissionRequests: wsPermissionRequests,
+    permissionLeases: wsPermissionLeases,
     agents: sessionAgents.map((a) => ({
       id: a.id,
       handle: a.handle,
