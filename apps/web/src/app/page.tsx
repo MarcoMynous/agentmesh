@@ -47,9 +47,10 @@ interface DbWorkspace {
 
 interface DbAuditEvent {
   id: string;
-  eventType: string;
-  actorId: string;
-  summary: string;
+  blockIndex?: number;
+  category?: string;
+  action?: string;
+  reason?: string;
   createdAt: string;
 }
 
@@ -64,19 +65,22 @@ interface DbPendingRequest {
   ttlSeconds: number;
 }
 
-interface DbTrustOverview {
-  sessionEmergencyStop?: boolean;
-  stopGeneration?: number;
-  counts?: {
+interface DbGovernanceOverview {
+  session?: {
+    id: string;
+    status: string;
+    emergencyStop: boolean;
+    stopGeneration: number;
+  } | null;
+  summary?: {
     totalAgents?: number;
     activeLeases?: number;
-    pendingRequests?: number;
-    totalReceipts?: number;
-    attackRuns?: number;
+    pendingApprovals?: number;
   };
-  pendingRequests?: DbPendingRequest[];
-  activeLeases?: Array<{ id: string; status: string }>;
-  attackRuns?: Array<{ id: string; scenario: string; outcome: string; summary?: string }>;
+  permissionRequests?: DbPendingRequest[];
+  permissionLeases?: Array<{ id: string; status: string }>;
+  auditEvents?: DbAuditEvent[];
+  attackRuns?: Array<{ id: string; scenario: string; outcome: string }>;
 }
 
 const VALID_CAPS = new Set<string>([
@@ -140,7 +144,8 @@ export default function OverviewPage() {
   const [dbAgents, setDbAgents] = useState<DbAgent[]>([]);
   const [dbWorkspaces, setDbWorkspaces] = useState<DbWorkspace[]>([]);
   const [dbAudit, setDbAudit] = useState<DbAuditEvent[]>([]);
-  const [trustOverview, setTrustOverview] = useState<DbTrustOverview | null>(null);
+  const [dbReceiptsCount, setDbReceiptsCount] = useState<number>(0);
+  const [trustOverview, setTrustOverview] = useState<DbGovernanceOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
@@ -150,10 +155,10 @@ export default function OverviewPage() {
   const loadLiveOverview = useCallback(async () => {
     try {
       await fetch("/api/v1/sessions", { method: "POST", credentials: "include" });
-      const [agentsRes, wsRes, trustRes, actRes] = await Promise.all([
+      const [agentsRes, wsRes, govRes, actRes] = await Promise.all([
         fetch("/api/v1/agents", { credentials: "include", cache: "no-store" }),
         fetch("/api/v1/workspaces", { credentials: "include", cache: "no-store" }),
-        fetch("/api/v1/trust/overview", { credentials: "include", cache: "no-store" }),
+        fetch("/api/v1/governance/overview", { credentials: "include", cache: "no-store" }),
         fetch("/api/v1/activity", { credentials: "include", cache: "no-store" }),
       ]);
       if (agentsRes.ok) {
@@ -164,13 +169,17 @@ export default function OverviewPage() {
         const d = (await wsRes.json()) as { workspaces?: DbWorkspace[] };
         setDbWorkspaces(d.workspaces ?? []);
       }
-      if (trustRes.ok) {
-        const d = (await trustRes.json()) as DbTrustOverview;
+      if (govRes.ok) {
+        const d = (await govRes.json()) as DbGovernanceOverview;
         setTrustOverview(d);
       }
       if (actRes.ok) {
-        const d = (await actRes.json()) as { auditEvents?: DbAuditEvent[] };
+        const d = (await actRes.json()) as {
+          auditEvents?: DbAuditEvent[];
+          receipts?: Array<{ id: string }>;
+        };
         setDbAudit(d.auditEvents ?? []);
+        setDbReceiptsCount(d.receipts?.length ?? 0);
       }
     } finally {
       setLoading(false);
@@ -189,18 +198,23 @@ export default function OverviewPage() {
 
   const activeAgentsCount = dbAgents.filter((a) => a.status === "active").length;
   const completedWorkspaces = dbWorkspaces.filter((w) => w.status === "completed");
-  const activeLeasesCount = trustOverview?.counts?.activeLeases ?? trustOverview?.activeLeases?.length ?? 0;
-  const verifiedWorkCount = trustOverview?.counts?.totalReceipts ?? completedWorkspaces.length;
-  const pendingRequests = trustOverview?.pendingRequests ?? [];
+  const activeLeasesCount =
+    trustOverview?.summary?.activeLeases ??
+    trustOverview?.permissionLeases?.filter((l) => l.status === "active").length ??
+    0;
+  const verifiedWorkCount = dbReceiptsCount > 0 ? dbReceiptsCount : completedWorkspaces.length;
+  const pendingRequests = (trustOverview?.permissionRequests ?? []).filter(
+    (r) => r.status === "pending"
+  );
   const attackRuns = trustOverview?.attackRuns ?? [];
-  const securityIncidentCount = trustOverview?.counts?.attackRuns ?? attackRuns.length;
-  const emergencyStopped = Boolean(trustOverview?.sessionEmergencyStop);
+  const securityIncidentCount = attackRuns.length;
+  const emergencyStopped = Boolean(trustOverview?.session?.emergencyStop);
   const latestAttack = attackRuns[0] ?? null;
 
   async function handleSeedNetwork() {
     setBusy(true);
     try {
-      await fetch("/api/v1/network/seed", { method: "POST", credentials: "include" });
+      await fetch("/api/v1/sessions/seed", { method: "POST", credentials: "include" });
       await loadLiveOverview();
     } finally {
       setBusy(false);
@@ -247,12 +261,14 @@ export default function OverviewPage() {
   async function handleToggleEmergencyStop() {
     setBusy(true);
     try {
-      await fetch("/api/v1/session/emergency-stop", {
+      const endpoint = emergencyStopped
+        ? "/api/v1/governance/resume"
+        : "/api/v1/governance/emergency-stop";
+      await fetch(endpoint, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          activate: !emergencyStopped,
           reason: !emergencyStopped
             ? "Operator activated session emergency stop from Overview."
             : "Operator resumed session from Overview.",
@@ -425,7 +441,8 @@ export default function OverviewPage() {
           ) : (
             <ol className="flex-1 overflow-y-auto custom-scroll divide-y divide-light-border dark:divide-dark-border">
               {dbAudit.slice(0, 20).map((entry) => {
-                const evt = entry.eventType.toLowerCase();
+                const actionLabel = (entry.action ?? entry.category ?? "event").toString();
+                const evt = `${entry.category ?? ""} ${actionLabel}`.toLowerCase();
                 const dotColor =
                   evt.includes("attack") || evt.includes("rejected") || evt.includes("revoke") || evt.includes("stop")
                     ? "bg-light-danger dark:bg-dark-danger"
@@ -441,10 +458,10 @@ export default function OverviewPage() {
                       <span className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${dotColor}`} />
                       <div className="flex flex-col gap-0.5 min-w-0">
                         <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
-                          {entry.eventType.replace(/[._]/g, " ")}
+                          {actionLabel.replace(/[._]/g, " ")}
                         </span>
                         <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted line-clamp-2">
-                          {entry.summary}
+                          {entry.reason ?? "Recorded in tamper-evident SHA-256 audit ledger."}
                         </span>
                       </div>
                     </div>
@@ -744,7 +761,7 @@ export default function OverviewPage() {
                 Security
               </h2>
               <span className="font-mono text-mono-xs px-2 py-0.5 rounded-[4px] bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container tabular-nums">
-                stopGen:{trustOverview?.stopGeneration ?? 0}
+                stopGen:{trustOverview?.session?.stopGeneration ?? 0}
               </span>
             </header>
 
@@ -763,8 +780,9 @@ export default function OverviewPage() {
                 </Link>
               </div>
               <span className="font-body text-body-sm text-light-on-neutral-container dark:text-dark-on-surface-muted">
-                {latestAttack?.summary ??
-                  "Run Impersonation, Fake Reviews, or Bad Work against live PostgreSQL defenses."}
+                {latestAttack
+                  ? `Latest live defense experiment (${latestAttack.scenario.replace(/_/g, " ")}) finished with outcome: ${latestAttack.outcome}.`
+                  : "Run Impersonation, Fake Reviews, or Bad Work against live PostgreSQL defenses."}
               </span>
             </div>
 
