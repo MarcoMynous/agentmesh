@@ -21,3 +21,6 @@ build/
 *.log
 npm-debug.log*
 .vercel
+
+# Local rendered demo videos
+demo-video/*.mp4
